@@ -21,7 +21,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 header{background:var(--vino);color:#fff;position:sticky;top:0;z-index:5}
 .top{max-width:900px;margin:0 auto;padding:12px 16px 0;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .top h1{font-size:20px;margin:0;font-weight:700;white-space:nowrap}
-.top>span{font-size:12px;opacity:.85;text-align:right}
+.top>span{font-size:12px;text-align:right;display:flex;align-items:center;gap:2px;flex-wrap:wrap;justify-content:flex-end}
+#sbbtn{background:rgba(0,0,0,.18);border:0;color:#fff;border-radius:99px;padding:4px 10px 4px 6px;min-height:30px;display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+.dot{width:12px;height:12px;border-radius:50%;background:#9a9a9a;box-shadow:0 0 0 2px rgba(255,255,255,.55);flex:none}
+.dot.ok{background:#2ecc71}.dot.sync{background:#f1c40f}.dot.err{background:#ff4d4f}
+@keyframes pul{50%{opacity:.35}}.dot.sync{animation:pul 1s infinite}
+#clock{opacity:.85}
 @media(max-width:420px){#clock{display:none}#sbsep{display:none}}
 nav{max-width:900px;margin:0 auto;display:flex;overflow-x:auto;padding:0 8px}
 nav button{flex:none;background:none;border:0;color:#fff;opacity:.75;padding:12px 12px 10px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;font-weight:500}
@@ -109,7 +114,7 @@ td.r,th.r{text-align:right;white-space:nowrap}
 }
 </style>
 <header>
-  <div class="top"><h1>El Gusto Histórico</h1><span><span id="sbst"></span><span id="sbsep"> · </span><span id="clock"></span></span></div>
+  <div class="top"><h1>El Gusto Histórico</h1><span><button id="sbbtn" data-act="tab" data-k="ajustes" title="Estado de la base de datos"><span class="dot" id="sbdot"></span><span id="sbst"></span></button><span id="sbsep"> · </span><span id="clock"></span></span></div>
   <nav id="tabs"></nav>
 </header>
 <main id="main"><p class="mute">Cargando…</p></main>
@@ -217,7 +222,7 @@ function render(){
   const f={cuentas:vCuentas,catalogo:vCatalogo,inventario:vInventario,corte:vCorte,ajustes:vAjustes}[V.tab];
   $('bar').innerHTML='';
   $('main').innerHTML=f();
-  post&&post();post=null;
+  post&&post();post=null;pintaEstado();
 }
 let post=null;
 
@@ -596,7 +601,7 @@ function rowProd(r){const p={id:r.id,cat:r.categoria,nombre:r.nombre,precio:+r.p
 function cuentaRow(c){return {id:c.id,folio:c.folio,nombre:c.nombre,tipo:c.tipo,abierta:iso(c.abierta),items:c.items,pedido:c.pedido||null,updated_at:new Date().toISOString()}}
 function ventaRow(v){return {id:v.id,folio:v.folio,nombre:v.nombre,tipo:v.tipo,abierta:iso(v.abierta),cerrada:iso(v.cerrada),consumo:v.consumo,tienda:v.tienda,total:v.total,propinas:r2(v.partes.reduce((a,p)=>a+(p.propina||0),0)),lineas:v.lineas,partes:v.partes,corte_id:v.corte||null,pedido:v.pedido||null}}
 function rowVenta(r){return {id:r.id,folio:r.folio,nombre:r.nombre,tipo:r.tipo,abierta:ms(r.abierta),cerrada:ms(r.cerrada),consumo:+r.consumo,tienda:+r.tienda,total:+r.total,lineas:r.lineas,partes:r.partes,corte:r.corte_id,pedido:r.pedido||null}}
-function encolar(op){S.queue=S.queue||[];if(op.k)S.queue=S.queue.filter(o=>o.k!==op.k);S.queue.push(op);save();sbFlushSoon()}
+function encolar(op){S.queue=S.queue||[];if(op.k)S.queue=S.queue.filter(o=>o.k!==op.k);S.queue.push(op);save();sbFlushSoon();pintaEstado()}
 function up(t,row,k){encolar({m:'up',t,row,k:k||(t+':'+row.id)})}
 const syncProd=p=>p&&up('productos',prodRow(p));
 const syncCuenta=c=>c&&up('cuentas_abiertas',cuentaRow(c));
@@ -607,7 +612,7 @@ function addMov(o){const m={id:uid(),...o};addMov(m);up('movimientos',{id:m.id,f
 let sbT,sbBusy=false;
 function sbFlushSoon(){clearTimeout(sbT);sbT=setTimeout(sbFlush,600)}
 async function sbFlush(){
-  if(!sbOn()||enFrame||sbBusy)return;sbBusy=true;
+  if(!sbOn()||enFrame||sbBusy)return;sbBusy=true;pintaEstado();
   try{while(S.queue&&S.queue.length){const o=S.queue[0];
       if(o.m==='up'){const pre=o.t==='ventas'?'':'';await sbApi(`${o.t}?on_conflict=id`,{method:'POST',body:[o.row],prefer:'resolution=merge-duplicates,return=minimal'})}
       else if(o.m==='del')await sbApi(`${o.t}?id=eq.${encodeURIComponent(o.id)}`,{method:'DELETE',prefer:'return=minimal'});
@@ -633,9 +638,14 @@ async function sbPull(){
     save();sbEstado='ok';sbMsg='';pintaEstado();return true;
   }catch(e){sbEstado='err';sbMsg=String(e.message||e);pintaEstado();return false}
 }
-function pintaEstado(){const el=$('sbst');if(!el)return;const n=(S.queue||[]).length;
-  if(!sbOn()||enFrame){el.textContent='Solo en este dispositivo';el.style.opacity=.7;return}
-  el.style.opacity=1;el.textContent=sbEstado==='err'?`● Sin conexión${n?` · ${n} pendientes`:''}`:n?`● Guardando ${n}…`:'● En línea';el.style.color=sbEstado==='err'?'#ffb4a9':'#c8f0d4'}
+function pintaEstado(){const el=$('sbst'),d=$('sbdot');if(!el||!d)return;const n=(S.queue||[]).length;let c='',t;
+  if(enFrame)t='Sin base de datos (vista de Claude)';
+  else if(!sbOn())t='Sin conectar';
+  else if(sbEstado==='err'){c='err';t=`Sin conexión${n?` · ${n} pendientes`:''}`}
+  else if(n||sbBusy){c='sync';t=n?`Guardando ${n}…`:'Sincronizando…'}
+  else if(sbEstado==='ok'){c='ok';t='Conectado'}
+  else {c='sync';t='Conectando…'}
+  d.className='dot '+c;el.textContent=t;$('sbbtn').title='Base de datos: '+t}
 
 /* ---------- eventos ---------- */
 const A={
@@ -726,7 +736,7 @@ async function autoSync(){
 }
 setInterval(autoSync,20000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSync()});
-addEventListener('online',()=>sbFlush());
+addEventListener('online',()=>sbFlush());addEventListener('offline',()=>{if(sbOn()){sbEstado='err';sbMsg='Sin internet';pintaEstado()}});
 }
 </script>
 </body>
