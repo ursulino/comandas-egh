@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comandas El Gusto Histórico</title>
+<meta name="claude:search" content="Sistema de comandas para un restaurante y mezcalería: abres cuentas con nombre, agregas platillos, copas, botellas y productos desde un catálogo editable, divides la cuenta y cobras con propina sugerida. Levanta pedidos con fecha de entrega, envío a domicilio, anticipo y ticket por WhatsApp. Imprime tickets de 58 mm, lleva inventario de botellas y productos, y hace el corte del día con fondo de caja. Es un punto de venta (POS) sencillo que guarda en el navegador y se sincroniza con una base de datos.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151112);--ink:light-dark(#1d1416,#f3ecec);--soft:light-dark(#f5efec,#231b1d);--line:light-dark(#e6dcd8,#3a2e31);--mute:light-dark(#6e5f62,#b9aaad);--vino:light-dark(#6b1d2a,#b8485a);--maiz:#e7b43c;--ok:light-dark(#1f6b3a,#5cc283);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#print{display:none}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--vino);color:#fff;position:sticky;top:0;z-index:5}
+.top{max-width:900px;margin:0 auto;padding:12px 16px 0;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.top h1{font-size:20px;margin:0;font-weight:700;white-space:nowrap}
+.top>span{font-size:12px;opacity:.85;text-align:right}
+@media(max-width:420px){#clock{display:none}#sbsep{display:none}}
+nav{max-width:900px;margin:0 auto;display:flex;overflow-x:auto;padding:0 8px}
+nav button{flex:none;background:none;border:0;color:#fff;opacity:.75;padding:12px 12px 10px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;font-weight:500}
+nav button.on{opacity:1;border-bottom-color:var(--maiz)}
+main{max-width:900px;margin:0 auto;padding:16px 16px 96px}
+h2{font-size:26px;line-height:1.1;margin:4px 0 14px}
+h3{font-size:17px;margin:20px 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-weight:500}
+.btn.p{background:var(--vino);border-color:var(--vino);color:#fff}
+.btn.m{background:var(--maiz);border-color:var(--maiz);color:#1d1416}
+.btn.d{color:var(--bad)}
+.btn.s{min-height:36px;padding:0 10px;border-radius:10px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--maiz);outline-offset:1px}
+.grow{flex:1}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}
+.cta{display:block;width:100%;text-align:left;cursor:pointer}
+.cta b{display:block;font-size:18px}
+.cta .tot{font-size:22px;font-weight:700;color:var(--vino);margin-top:6px}
+.mute{color:var(--mute);font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mute)}
+.tag.w{background:var(--maiz);color:#1d1416}
+.tag.r{background:var(--bad);color:#fff}
+input[type=text],input[type=number],input[type=search],select,textarea{width:100%;min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{min-height:70px}
+label.f{display:block;font-size:14px;font-weight:500;margin:10px 0 4px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--vino)}
+.list{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
+.li:first-child{border-top:0}
+.li .n{flex:1}
+.li .n small{display:block;color:var(--mute);font-size:13px}
+.price{font-weight:600;white-space:nowrap}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:20px;cursor:pointer}
+.qty b{min-width:24px;text-align:center}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px}
+.chips button{flex:none;min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}
+.chips button.on{background:var(--vino);border-color:var(--vino);color:#fff}
+.sum{display:grid;gap:4px;margin:12px 0}
+.sum div{display:flex;justify-content:space-between}
+.sum .big{font-size:22px;font-weight:700}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:4}
+.bar .in{max-width:900px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.empty{padding:28px 16px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:10px 0}
+.kpi div{background:var(--soft);border-radius:14px;padding:12px}
+.kpi span{display:block;font-size:13px;color:var(--mute)}
+.kpi b{font-size:22px}
+.kpi .hl{background:var(--maiz);color:#1d1416}.kpi .hl span{color:#1d1416}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+td.r,th.r{text-align:right;white-space:nowrap}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+#modal.on{display:flex}
+#modal .box{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px 24px}
+@media(min-width:700px){#modal{align-items:center}#modal .box{border-radius:18px}}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;display:none;max-width:90vw}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:var(--bg);cursor:pointer;font-size:14px}
+.seg button.on{background:var(--vino);color:#fff}
+.pp{display:flex;gap:4px;flex-wrap:wrap}
+.pp button{min-width:40px;min-height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.pp button.on{background:var(--maiz);border-color:var(--maiz);color:#1d1416;font-weight:700}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+/* ticket */
+.tk{font:var(--tf,12px)/1.3 "Courier New",Courier,monospace;width:var(--tw,48mm);color:#000;background:#fff;padding:2mm 1mm 8mm}
+.tk .c{text-align:center}.tk .b{font-weight:bold}.tk .g{font-size:1.2em}
+.tk .hr{border-top:1px dashed #000;margin:4px 0}
+.tk .r{display:flex;justify-content:space-between;gap:4px}
+.tk .r span:first-child{flex:1;word-break:break-word}
+.tk .r span:last-child{white-space:nowrap}
+.tk .sm{font-size:.88em}
+.prev{background:#e9e4df;padding:12px;border-radius:12px;overflow:auto}
+.prev .tk{margin:0 auto;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+@page{size:58mm auto;margin:0}
+@media print{
+  body>*:not(#print){display:none!important}
+  #print{display:block!important}
+  body{background:#fff}
+  .tk{padding:0 1mm 8mm}
+}
+</style>
+<header>
+  <div class="top"><h1>El Gusto Histórico</h1><span><span id="sbst"></span><span id="sbsep"> · </span><span id="clock"></span></span></div>
+  <nav id="tabs"></nav>
+</header>
+<main id="main"><p class="mute">Cargando…</p></main>
+<div id="bar"></div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+<div id="print"></div>
+
+<script>
+{
+/* ---------- datos ---------- */
+const SEED=[{"id":"p1","cat":"Menú degustación","nombre":"Menú con degustación","menu":true,"precio":800.0,"desc":"Incluye del menú una entrada, plato fuerte y postre, con maridaje de 1 oz de destilado para cada tiempo."},{"id":"p2","cat":"Temporada","nombre":"Chile Militar (receta de 1827)","menu":true,"precio":260.0},{"id":"p3","cat":"Temporada","nombre":"Torta de bacalao","menu":true,"precio":200.0,"desc":"Bacalao a la vizcaína guisado con jitomate, aceitunas y chile güero, en pan recién horneado."},{"id":"p4","cat":"Temporada","nombre":"Kilo de bacalao","menu":true,"precio":1000.0,"desc":"Nuestro bacalao a la vizcaína para llevar, con la receta de la casa. Ideal para compartir en familia."},{"id":"p5","cat":"Entradas","nombre":"Esquites con mango y chapulines","menu":true,"precio":80.0},{"id":"p6","cat":"Entradas","nombre":"Chalupitas de pescado (3)","menu":true,"precio":90.0},{"id":"p7","cat":"Entradas","nombre":"Tamal infinito con mole","menu":true,"precio":90.0},{"id":"p8","cat":"Platos fuertes","nombre":"Conejo en salsa pasilla con pulque","menu":true,"precio":280.0},{"id":"p9","cat":"Platos fuertes","nombre":"Cerdo en mole verde de menta","menu":true,"precio":260.0},{"id":"p10","cat":"Postres","nombre":"Pan de elote con rompope","menu":true,"precio":140.0},{"id":"p11","cat":"Postres","nombre":"Pozole dulce con palomitas","menu":true,"precio":120.0},{"id":"p12","cat":"Postres","nombre":"Tamalito dulce","menu":true,"precio":80.0},{"id":"p13","cat":"Antojos","nombre":"Quesadilla de quesillo con epazote","menu":true,"precio":50.0,"desc":"Asada en masa azul."},{"id":"p14","cat":"Antojos","nombre":"Quesadilla de tinga","menu":true,"precio":60.0,"desc":"Asada en masa azul."},{"id":"p15","cat":"Antojos","nombre":"Quesadilla de tinga con queso","menu":true,"precio":70.0,"desc":"Asada en masa azul."},{"id":"p16","cat":"Antojos","nombre":"Quesadilla de pescado con queso","menu":true,"precio":100.0,"desc":"Asada en masa azul."},{"id":"p17","cat":"Bebidas","nombre":"Agua de sabor del día (refill)","menu":true,"precio":40.0},{"id":"p18","cat":"Bebidas","nombre":"Cerveza comercial","menu":true,"precio":50.0,"desc":"Modelo, Tecate, Victoria, etc."},{"id":"p19","cat":"Bebidas","nombre":"Agualoca con espadín","menu":true,"precio":150.0},{"id":"p20","cat":"Licores tradicionales","nombre":"ITA vino de flores (edición 2026)","menu":true,"precio":80.0,"tipo":"Licor","planta":"Flores","grados":30,"region":"CDMX","marca":"Las Espirituosas","clave":38},{"id":"p21","cat":"Licores tradicionales","nombre":"Ponche de granada","menu":true,"precio":160.0,"porcion":"2 oz","tipo":"Licor","planta":"Granada","grados":21,"region":"Sur de Jalisco","marca":"Sónajero","clave":64},{"id":"p22","cat":"Licores tradicionales","nombre":"Pasita","menu":true,"precio":160.0,"porcion":"2 oz","tipo":"Licor","region":"Puebla","clave":83},{"id":"p23","cat":"Licores tradicionales","nombre":"Rompope","menu":true,"precio":160.0,"porcion":"2 oz","tipo":"Licor","region":"Puebla","clave":84},{"id":"p24","cat":"Licores tradicionales","nombre":"Yolixpa","menu":true,"precio":160.0,"porcion":"2 oz","tipo":"Licor","region":"Sierra de Puebla","clave":60},{"id":"p25","cat":"Destilados","nombre":"Bacanora","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Bacanora","grados":48,"region":"Rosario, Son.","productor":"JA Valenzuela","marca":"Príncipe","clave":37},{"id":"p26","cat":"Destilados","nombre":"Barril","menu":true,"precio":150.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Barril","region":"Oaxaca","marca":"Piquete Ziña","clave":71},{"id":"p27","cat":"Destilados","nombre":"Brocha 3 años capón","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Brocha","marca":"Chacolo","clave":67},{"id":"p28","cat":"Destilados","nombre":"Candelilla","menu":true,"precio":180.0,"porcion":"1.5 oz","planta":"Candelilla","marca":"Yuki Zavi","clave":51},{"id":"p29","cat":"Destilados","nombre":"Castilla","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Castilla","grados":46,"region":"Jayscatlán, Oax.","clave":80},{"id":"p30","cat":"Destilados","nombre":"Cenizo","menu":true,"precio":150.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Cenizo","grados":50,"region":"Nombre de Dios, Dgo.","productor":"J. Vinatero","clave":2},{"id":"p31","cat":"Destilados","nombre":"Cenizo Fiesta en la Montaña","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Cenizo","grados":57,"region":"Tuxpan, Jal.","productor":"A. Campos","marca":"Fiesta en la Montaña","clave":65},{"id":"p32","cat":"Destilados","nombre":"Cenizo capón en puntas","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Cenizo","grados":58,"region":"Tuxpan, Jal.","productor":"A. Campos","clave":3},{"id":"p33","cat":"Destilados","nombre":"Cenizo La Mata","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Cenizo","grados":49,"region":"Nuevo León","productor":"Torres","marca":"La Mata","clave":52},{"id":"p34","cat":"Destilados","nombre":"Cenizo Omáwari","menu":true,"precio":150.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Cenizo","grados":53,"marca":"Omáwari","clave":68},{"id":"p35","cat":"Destilados","nombre":"Charanda","menu":true,"precio":120.0,"porcion":"1.5 oz","tipo":"Charanda","planta":"Caña","grados":46,"region":"Uruapan, Mich.","clave":41},{"id":"p36","cat":"Destilados","nombre":"Churikee","menu":true,"precio":160.0,"porcion":"1.5 oz","planta":"Churikee","grados":52,"region":"Madera, Chih.","marca":"Las Potrancas","clave":33},{"id":"p37","cat":"Destilados","nombre":"Coyote Luna Silvestre","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Coyote","marca":"Luna Silvestre","clave":75},{"id":"p38","cat":"Destilados","nombre":"Coyote Piquete Ziña","menu":true,"precio":150.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Coyote","marca":"Piquete Ziña","clave":74},{"id":"p39","cat":"Destilados","nombre":"Criollo","menu":true,"precio":120.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Criollo","grados":50,"region":"SMZ","productor":"JL Medina","clave":4},{"id":"p40","cat":"Destilados","nombre":"Criollo de 1 piña","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Criollo","grados":53,"region":"SMZ, Edo. Méx.","productor":"JL Medina","clave":6},{"id":"p41","cat":"Destilados","nombre":"Criollo pechuga","menu":true,"precio":140.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Criollo","grados":50,"region":"SMZ, Edo. Méx.","productor":"JL Medina","clave":5},{"id":"p42","cat":"Destilados","nombre":"Criollo pulquero (JL Medina)","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Criollo pulquero","grados":50,"region":"SMZ, Edo. Méx.","productor":"JL Medina","clave":7},{"id":"p43","cat":"Destilados","nombre":"Criollo pulquero (JMM)","menu":true,"precio":150.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Criollo pulquero","grados":50,"region":"SMZ, Edo. Méx.","productor":"JMM","clave":69},{"id":"p44","cat":"Destilados","nombre":"Cuish-Espadín","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Cuish + Espadín","grados":48,"region":"SC Minas, Oax.","marca":"Lalocura","clave":44},{"id":"p45","cat":"Destilados","nombre":"Cupreata con purple kush","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Cupreata","grados":48,"marca":"NOA","clave":72},{"id":"p46","cat":"Destilados","nombre":"Cupreata Corazón de la Montaña","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Cupreata","marca":"Corazón de la Montaña","clave":49},{"id":"p47","cat":"Destilados","nombre":"Destilado de mango","menu":true,"precio":80.0,"porcion":"1.5 oz","tipo":"Destilado de fruta","planta":"Mango","clave":82},{"id":"p48","cat":"Destilados","nombre":"Destilado de manzana gringo","menu":true,"precio":80.0,"porcion":"1.5 oz","tipo":"Destilado de fruta","planta":"Manzana","clave":76},{"id":"p49","cat":"Destilados","nombre":"Ensamble Michoacán","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Ensamble","region":"Michoacán","marca":"NOA","clave":56},{"id":"p50","cat":"Destilados","nombre":"Ensamble Bicuishe + Barril","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Bicuishe + Barril","marca":"14F","clave":81},{"id":"p51","cat":"Destilados","nombre":"Ensamble de 3","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Ensamble","marca":"Murzok","clave":79},{"id":"p52","cat":"Destilados","nombre":"Ensamble Espadín-Mexicano","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Espadín + Mexicano","grados":55,"region":"Yogana, Oax.","productor":"S. Carreño","clave":34},{"id":"p53","cat":"Destilados","nombre":"Ensamble Guerrero 3m","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Ensamble","grados":48,"region":"Tuxpan, Gro.","productor":"S. Altamira","marca":"Zihil-Ha","clave":11},{"id":"p54","cat":"Destilados","nombre":"Ensamble Oaxaca 5m","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Ensamble","grados":48,"region":"Miahuatlán, Oax.","productor":"M. Jarquín","marca":"14F","clave":9},{"id":"p55","cat":"Destilados","nombre":"Espadín Yogana","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Espadín","grados":50,"region":"Yogana, Oax.","productor":"S. Carreño","clave":35},{"id":"p56","cat":"Destilados","nombre":"Espadín Gozona","menu":true,"precio":120.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Espadín","grados":50,"region":"SA Amatengo, Oax.","productor":"S. Jarez","marca":"Gozona","clave":42},{"id":"p57","cat":"Destilados","nombre":"Espadín 7 años","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Espadín","grados":48,"region":"Ejutla, SANiño","productor":"B. Díaz","clave":14},{"id":"p58","cat":"Destilados","nombre":"Espadín con frutos rojos","menu":true,"precio":150.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Espadín","grados":47,"productor":"S. Juárez","marca":"Gozona","clave":58},{"id":"p59","cat":"Destilados","nombre":"Espadín con piña","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Espadín","marca":"Gozona","clave":50},{"id":"p60","cat":"Destilados","nombre":"Espadín Honoriamor","menu":true,"precio":150.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Espadín","region":"Chontal Alta, Oax.","productor":"L. Rodríguez","marca":"Honoriamor","clave":63},{"id":"p61","cat":"Destilados","nombre":"Espadín negro","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Espadín","grados":55,"marca":"Tenyuu","clave":66},{"id":"p62","cat":"Destilados","nombre":"Flor de Castilla","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Criollo","region":"Edo. Méx.","clave":36},{"id":"p63","cat":"Destilados","nombre":"Frutos amarillo","menu":true,"precio":160.0,"porcion":"1.5 oz","region":"Zoquitlán","marca":"Nuba Diss","clave":13},{"id":"p64","cat":"Destilados","nombre":"Jabalí","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Jabalí","grados":50,"marca":"Rupestre","clave":57},{"id":"p65","cat":"Destilados","nombre":"Laparillo","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Laparillo","grados":52,"region":"Nombre de Dios, Dgo.","productor":"J. Vinatero","clave":19},{"id":"p66","cat":"Destilados","nombre":"Lechuguilla Omáwari","menu":true,"precio":180.0,"porcion":"1.5 oz","planta":"Lechuguilla","grados":53,"region":"Batopilas, Chih.","productor":"G. Torres","marca":"Omáwari","clave":46},{"id":"p67","cat":"Destilados","nombre":"Lechuguilla Dr. Montesinos","menu":true,"precio":160.0,"porcion":"1.5 oz","planta":"Lechuguilla","region":"Chínipas, Chih.","productor":"Dr. Montesinos","clave":70},{"id":"p68","cat":"Destilados","nombre":"Lechuguilla Cumbrita de la Sierra","menu":true,"precio":180.0,"porcion":"1.5 oz","planta":"Lechuguilla","region":"Batopilas, Chih.","productor":"D. González","marca":"Cumbrita de la Sierra","clave":78},{"id":"p69","cat":"Destilados","nombre":"Lineño","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Lineño","grados":49,"region":"Jalisco","marca":"Chacolo","clave":20},{"id":"p70","cat":"Destilados","nombre":"Madrecuishe","menu":true,"precio":120.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Madrecuishe","grados":48,"region":"Ejutla, SANiño","productor":"B. Díaz","clave":16},{"id":"p71","cat":"Destilados","nombre":"Madrecuishe-Cuishe-Espadín","menu":true,"precio":150.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Madrecuishe + Cuishe + Espadín","grados":50,"region":"Miahuatlán, Oax.","productor":"M. Jarquín","marca":"14F","clave":59},{"id":"p72","cat":"Destilados","nombre":"Madrecuishe puntas","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Madrecuishe","grados":57,"region":"Miahuatlán, Oax.","productor":"M. Jarquín","marca":"14F","clave":48},{"id":"p73","cat":"Destilados","nombre":"Mexicanito","menu":true,"precio":140.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Mexicanito","grados":50,"region":"SP Teozacoalco","productor":"DV","clave":17},{"id":"p74","cat":"Destilados","nombre":"Montana","menu":true,"precio":200.0,"porcion":"1.5 oz","tipo":"Mezcal","grados":50,"region":"Tamaulipas","productor":"S. Becerra","clave":18},{"id":"p75","cat":"Destilados","nombre":"Nueva Perla de Tzitzio","menu":true,"precio":160.0,"porcion":"1.5 oz","region":"Tzitzio","clave":62},{"id":"p76","cat":"Destilados","nombre":"Papalote El Tigre","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Papalote","grados":52.4,"region":"Chil., Gro.","productor":"Lázaro","marca":"El Tigre","clave":45},{"id":"p77","cat":"Destilados","nombre":"Papalote con xumiles","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Papalote","grados":50,"region":"Guerrero","marca":"Aguerrido","clave":21},{"id":"p78","cat":"Destilados","nombre":"Pechuga Espadín-Tobasiche","menu":true,"precio":175.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Espadín + Tobasiche","grados":48,"region":"SC Minas, Oax.","marca":"Lalocura","clave":43},{"id":"p79","cat":"Destilados","nombre":"Pelón verde","menu":true,"precio":140.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Pelón verde","grados":50,"region":"Chontal","marca":"Honoriamor","clave":32},{"id":"p80","cat":"Destilados","nombre":"Pichometl 7m","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Pichometl","grados":50,"region":"Puebla","productor":"N. Negrellos","clave":10},{"id":"p81","cat":"Destilados","nombre":"Pitchomel NOA","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Pitchomel","grados":50,"region":"Puebla","marca":"NOA","clave":55},{"id":"p82","cat":"Destilados","nombre":"Raicilla de la Costa","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Raicilla","grados":50,"region":"Cabo Corrientes, Jal.","productor":"J. Joya","marca":"NOA","clave":54},{"id":"p83","cat":"Destilados","nombre":"Raicilla La Mía","menu":true,"precio":150.0,"porcion":"1.5 oz","tipo":"Raicilla","region":"Mascota, Jal.","marca":"La Mía","clave":12},{"id":"p84","cat":"Destilados","nombre":"Raicilla Maximiliana 44%","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Raicilla","planta":"Maximiliana","grados":44,"region":"SSO","marca":"La Xamana","clave":30},{"id":"p85","cat":"Destilados","nombre":"Raicilla Maximiliana 54%","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Raicilla","planta":"Maximiliana","grados":54,"region":"SSO","productor":"Galindo","marca":"Ninfa","clave":31},{"id":"p86","cat":"Destilados","nombre":"Salmiana","menu":true,"precio":150.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Salmiana","grados":48,"region":"SLP","productor":"Álvarez","marca":"Campanilla","clave":23},{"id":"p87","cat":"Destilados","nombre":"Sotol 3ra destilación","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Sotol","planta":"Sotol","grados":52,"region":"Madera, Chih.","marca":"Las Potrancas","clave":29},{"id":"p88","cat":"Destilados","nombre":"Sotol añejo","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Sotol","planta":"Sotol","grados":55,"region":"Madera, Chih.","marca":"Las Potrancas","clave":47},{"id":"p89","cat":"Destilados","nombre":"Sotol Carney","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Sotol","planta":"Sotol","grados":55,"region":"Madera, Chih.","marca":"Las Potrancas","clave":26},{"id":"p90","cat":"Destilados","nombre":"Sotol con veneno de víbora","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Sotol","planta":"Sotol","marca":"Lazo de mi Vida","clave":8},{"id":"p91","cat":"Destilados","nombre":"Sotol de desierto","menu":true,"precio":140.0,"porcion":"1.5 oz","tipo":"Sotol","planta":"Sotol","grados":48,"region":"Aldama, Chih.","marca":"Lazo de mi Vida","clave":24},{"id":"p92","cat":"Destilados","nombre":"Sotol ensamble","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Sotol","planta":"Sotol","grados":53,"region":"Madera, Chih.","marca":"Las Potrancas","clave":27},{"id":"p93","cat":"Destilados","nombre":"Sotol tradicional","menu":true,"precio":150.0,"porcion":"1.5 oz","tipo":"Sotol","planta":"Sotol","grados":55,"region":"Madera, Chih.","marca":"Las Potrancas","clave":28},{"id":"p94","cat":"Destilados","nombre":"Sotol víbora","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Sotol","planta":"Sotol","grados":48,"region":"Aldama, Chih.","marca":"Lazo de mi Vida","clave":25},{"id":"p95","cat":"Destilados","nombre":"Tequila Cascahuín Plata","menu":true,"precio":60.0,"porcion":"1.5 oz","tipo":"Tequila","planta":"Tequilana","grados":48,"region":"Tequila, Jal.","marca":"Cascahuín","clave":40},{"id":"p96","cat":"Destilados","nombre":"Tequila Migrante","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Tequila","planta":"Tequilana","marca":"Migrante","clave":73},{"id":"p97","cat":"Destilados","nombre":"Tequilana + Alto","menu":true,"precio":160.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Tequilana + Alto","grados":48,"region":"Michoacán","productor":"V. Pérez","marca":"Charanita","clave":39},{"id":"p98","cat":"Destilados","nombre":"Tobasiche puntas","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Mezcal","planta":"Tobasiche","grados":57,"marca":"Gozona","clave":53},{"id":"p99","cat":"Destilados","nombre":"Verde Viejo","menu":true,"precio":180.0,"porcion":"1.5 oz","tipo":"Mezcal","grados":57,"region":"Nombre de Dios, Dgo.","productor":"J. Vinatero","clave":22}].concat([{"id": "n1", "cat": "Navidad 2026", "sub": "Menús completos", "nombre": "Menú I · La Navidad de las Abuelas", "menu": true, "precio": 425.0, "unidad": "persona", "minPed": 6, "desc": "Los sabores que permanecen en nuestra memoria familiar. Ensalada de Nochebuena con betabel, jícama, naranja y cacahuate · Pierna de cerdo enchilada en adobo de tres chiles · Puré de manzana · Arroz almendrado con pasas · Buñuelos con miel de guayaba."}, {"id": "n2", "cat": "Navidad 2026", "sub": "Menús completos", "nombre": "Menú II · Los Sabores del Invierno", "menu": true, "precio": 495.0, "unidad": "persona", "minPed": 6, "desc": "Los frutos de temporada y las especias de las antiguas mesas mexicanas. Ensalada de manzana con crema, nueces y pasas · Lomo de cerdo relleno de frutas y almendras en salsa de tejocote · Puré de camote amarillo con naranja y piloncillo · Ejotes salteados con almendras y mantequilla · Tejocotes en almíbar de canela."}, {"id": "n3", "cat": "Navidad 2026", "sub": "Menús completos", "nombre": "Menú III · Navidad entre Conventos", "menu": true, "precio": 595.0, "unidad": "persona", "minPed": 6, "desc": "Un homenaje a las cocinas conventuales de la Nueva España. Sopa de almendras con pan dorado · Almendrado de gallina con especias · Arroz con piñones y mantequilla · Zanahorias glaseadas con miel y naranja · Ante novohispano perfumado con mezcal."}, {"id": "n4", "cat": "Navidad 2026", "sub": "Menús completos", "nombre": "Menú IV · Nochebuena en la Antigua Ciudad de México", "menu": true, "precio": 555.0, "unidad": "persona", "minPed": 6, "desc": "La tradición de las mesas de vigilia y la antigua cocina lacustre del Valle de México. Ensalada de Nochebuena · Bacalao a la vizcaína a la manera mexicana · Romeritos en mole con nopales, papitas y tortitas de camarón seco · Papas cambray al chile de árbol · Buñuelos con miel de guayaba · Ponche tradicional de frutas."}, {"id": "n5", "cat": "Navidad 2026", "sub": "Menús completos", "nombre": "Menú IV · versión con tortitas de ahuautle", "menu": true, "precio": 625.0, "unidad": "persona", "minPed": 6, "desc": "El Menú IV con tortitas de ahuautle. Sujeta a disponibilidad."}, {"id": "n6", "cat": "Navidad 2026", "sub": "Menús completos", "nombre": "Menú V · El Banquete Novohispano", "menu": true, "precio": 695.0, "unidad": "persona", "minPed": 6, "desc": "La abundancia de las grandes mesas de celebración. Empanadas de picadillo conventual · Crema de nuez · Guajolote horneado con relleno de carnes, frutas y almendras · Puré de manzana · Ejotes salteados con almendras · Panqué de seda (recetario de Mascota, Jalisco, 1912) perfumado con raicilla · Ponche tradicional de frutas."}, {"id": "n7", "cat": "Navidad 2026", "sub": "Menús completos", "nombre": "Menú VI · El Gusto Histórico", "menu": true, "precio": 795.0, "unidad": "persona", "minPed": 6, "desc": "Nuestra selección especial de recetas históricas. Lengua de res en escabeche de especias · Sopa de almendras · Conejo en salsa de chile y pulque · Arroz almendrado con pasas · Nopales en escabeche · Ante novohispano perfumado con mezcal · Ponche de granada tradicional del sur de Jalisco."}, {"id": "n8", "cat": "Navidad 2026", "sub": "Los clásicos", "nombre": "Bacalao a la vizcaína", "menu": true, "precio": 1100.0, "unidad": "kg", "minPed": 0.5}, {"id": "n9", "cat": "Navidad 2026", "sub": "Los clásicos", "nombre": "Romeritos con tortitas de camarón", "menu": true, "precio": 640.0, "unidad": "kg", "minPed": 0.5}, {"id": "n10", "cat": "Navidad 2026", "sub": "Los clásicos", "nombre": "Romeritos con tortitas de ahuautle", "menu": true, "precio": 980.0, "unidad": "kg", "minPed": 0.5}, {"id": "n11", "cat": "Navidad 2026", "sub": "Los clásicos", "nombre": "Pierna de cerdo enchilada", "menu": true, "precio": 740.0, "unidad": "kg", "minPed": 0.5}, {"id": "n12", "cat": "Navidad 2026", "sub": "Los clásicos", "nombre": "Pierna de cerdo mechada y envinada", "menu": true, "precio": 860.0, "unidad": "kg", "minPed": 0.5}, {"id": "n13", "cat": "Navidad 2026", "sub": "Los clásicos", "nombre": "Lomo relleno de frutas y almendras", "menu": true, "precio": 940.0, "unidad": "kg", "minPed": 0.5}, {"id": "n14", "cat": "Navidad 2026", "sub": "Los clásicos", "nombre": "Lomo en salsa de tejocote", "menu": true, "precio": 980.0, "unidad": "kg", "minPed": 0.5}, {"id": "n15", "cat": "Navidad 2026", "sub": "Los clásicos", "nombre": "Guajolote relleno a la mexicana", "menu": true, "precio": 1100.0, "unidad": "kg", "minPed": 0.5}, {"id": "n16", "cat": "Navidad 2026", "sub": "Especialidades", "nombre": "Almendrado de gallina", "menu": true, "precio": 915.0, "unidad": "kg", "minPed": 0.5}, {"id": "n17", "cat": "Navidad 2026", "sub": "Especialidades", "nombre": "Manchamanteles de cerdo", "menu": true, "precio": 815.0, "unidad": "kg", "minPed": 0.5}, {"id": "n18", "cat": "Navidad 2026", "sub": "Especialidades", "nombre": "Guajolote en mole de fiesta", "menu": true, "precio": 950.0, "unidad": "kg", "minPed": 0.5}, {"id": "n19", "cat": "Navidad 2026", "sub": "Especialidades", "nombre": "Asado de boda zacatecano", "menu": true, "precio": 785.0, "unidad": "kg", "minPed": 0.5}, {"id": "n20", "cat": "Navidad 2026", "sub": "Especialidades", "nombre": "Picadillo conventual para relleno", "menu": true, "precio": 965.0, "unidad": "kg", "minPed": 0.5}, {"id": "n21", "cat": "Navidad 2026", "sub": "Especialidades", "nombre": "Lengua de res en escabeche", "menu": true, "precio": 1200.0, "unidad": "kg", "minPed": 0.5}, {"id": "n22", "cat": "Navidad 2026", "sub": "Ensaladas y guarniciones", "nombre": "Ensalada de Nochebuena", "menu": true, "precio": 500.0, "unidad": "kg", "minPed": 0.5}, {"id": "n23", "cat": "Navidad 2026", "sub": "Ensaladas y guarniciones", "nombre": "Ensalada de manzana con nueces", "menu": true, "precio": 565.0, "unidad": "kg", "minPed": 0.5}, {"id": "n24", "cat": "Navidad 2026", "sub": "Ensaladas y guarniciones", "nombre": "Espagueti verde poblano", "menu": true, "precio": 530.0, "unidad": "kg", "minPed": 0.5}, {"id": "n25", "cat": "Navidad 2026", "sub": "Ensaladas y guarniciones", "nombre": "Macarrones al horno", "menu": true, "precio": 565.0, "unidad": "kg", "minPed": 0.5}, {"id": "n26", "cat": "Navidad 2026", "sub": "Ensaladas y guarniciones", "nombre": "Arroz almendrado", "menu": true, "precio": 440.0, "unidad": "kg", "minPed": 0.5}, {"id": "n27", "cat": "Navidad 2026", "sub": "Ensaladas y guarniciones", "nombre": "Puré de manzana", "menu": true, "precio": 400.0, "unidad": "kg", "minPed": 0.5}, {"id": "n28", "cat": "Navidad 2026", "sub": "Ensaladas y guarniciones", "nombre": "Puré de papa al ajo rostizado", "menu": true, "precio": 360.0, "unidad": "kg", "minPed": 0.5}, {"id": "n29", "cat": "Navidad 2026", "sub": "Ensaladas y guarniciones", "nombre": "Puré de camote y naranja", "menu": true, "precio": 440.0, "unidad": "kg", "minPed": 0.5}, {"id": "n30", "cat": "Navidad 2026", "sub": "Ensaladas y guarniciones", "nombre": "Papas cambray al chile de árbol", "menu": true, "precio": 400.0, "unidad": "kg", "minPed": 0.5}, {"id": "n31", "cat": "Navidad 2026", "sub": "Ensaladas y guarniciones", "nombre": "Ejotes con almendras", "menu": true, "precio": 520.0, "unidad": "kg", "minPed": 0.5}, {"id": "n32", "cat": "Navidad 2026", "sub": "Ensaladas y guarniciones", "nombre": "Nopales en escabeche", "menu": true, "precio": 360.0, "unidad": "kg", "minPed": 0.5}, {"id": "n33", "cat": "Navidad 2026", "sub": "Dulces conventuales y postres", "nombre": "Ante novohispano con mezcal", "menu": true, "precio": 720.0, "unidad": "6p", "minPed": 1}, {"id": "n34", "cat": "Navidad 2026", "sub": "Dulces conventuales y postres", "nombre": "Panqué de seda de 1912 con raicilla", "menu": true, "precio": 660.0, "unidad": "6p", "minPed": 1}, {"id": "n35", "cat": "Navidad 2026", "sub": "Dulces conventuales y postres", "nombre": "Bienmesabe de coco", "menu": true, "precio": 570.0, "unidad": "6p", "minPed": 1}, {"id": "n36", "cat": "Navidad 2026", "sub": "Dulces conventuales y postres", "nombre": "Flan de rompope", "menu": true, "precio": 570.0, "unidad": "6p", "minPed": 1}, {"id": "n37", "cat": "Navidad 2026", "sub": "Dulces conventuales y postres", "nombre": "Natillas de convento", "menu": true, "precio": 510.0, "unidad": "6p", "minPed": 1}, {"id": "n38", "cat": "Navidad 2026", "sub": "Dulces conventuales y postres", "nombre": "Tejocotes en almíbar", "menu": true, "precio": 510.0, "unidad": "6p", "minPed": 1}, {"id": "n39", "cat": "Navidad 2026", "sub": "Dulces conventuales y postres", "nombre": "Buñuelos con miel de guayaba", "menu": true, "precio": 480.0, "unidad": "6p", "minPed": 1}, {"id": "n40", "cat": "Navidad 2026", "sub": "Bebidas de temporada", "nombre": "Ponche tradicional de frutas", "menu": true, "precio": 220.0, "unidad": "l", "minPed": 1}, {"id": "n41", "cat": "Navidad 2026", "sub": "Bebidas de temporada", "nombre": "Ponche de tejocote y guayaba", "menu": true, "precio": 260.0, "unidad": "l", "minPed": 1}, {"id": "n42", "cat": "Navidad 2026", "sub": "Bebidas de temporada", "nombre": "Chocolate de metate", "menu": true, "precio": 340.0, "unidad": "l", "minPed": 1}, {"id": "n43", "cat": "Navidad 2026", "sub": "Bebidas de temporada", "nombre": "Champurrado", "menu": true, "precio": 240.0, "unidad": "l", "minPed": 1}, {"id": "n44", "cat": "Navidad 2026", "sub": "Bebidas de temporada", "nombre": "Ponche con mezcal", "menu": true, "precio": 500.0, "unidad": "l", "minPed": 1}, {"id": "n45", "cat": "Navidad 2026", "sub": "Bebidas de temporada", "nombre": "Ponche de granada del sur de Jalisco", "menu": true, "precio": 800.0, "unidad": "l", "minPed": 1}, {"id": "n46", "cat": "Navidad 2026", "sub": "Bebidas de temporada", "nombre": "Rompope artesanal de vainilla", "menu": true, "precio": 850.0, "unidad": "l", "minPed": 1}, {"id": "n47", "cat": "Navidad 2026", "sub": "Bebidas de temporada", "nombre": "Rompope de almendras", "menu": true, "precio": 950.0, "unidad": "l", "minPed": 1}]);
+const KEY='egh_comandas_v1';
+const MET=['efectivo','tarjeta','transferencia'];
+const METN={efectivo:'Efectivo',tarjeta:'Tarjeta',transferencia:'Transferencia',mixto:'Mixto'};
+const TIENDA_CATS=['Botellas','Productos'];
+const defCfg={negocio:'El Gusto Histórico',leyenda:'Preferimos pago en efectivo, aunque recibimos tarjeta o transferencia a la CLABE Mifel',clabe:'042180010020525271',mensaje:'¡Gracias por su visita!',propina:15,envio:0,leyendaPed:'Pagos sólo con depósito en BBVA, titular Ursulino Rueda Valdés, cuenta 1534020674, CLABE 012180015340206742. Se requiere un anticipo del 50% para confirmar el pedido; liquidación el día de la entrega.',ancho:'48mm',letra:12};
+let S;
+function fresh(){
+  const productos=SEED.map(p=>({...p,tienda:false,inv:false,stock:0,min:0,barra:/oz/i.test(p.porcion||''),ml:null,cap:750}));
+  return {v:1,cfg:{...defCfg},productos,cats:[...new Set(productos.map(p=>p.cat).concat(TIENDA_CATS))],cuentas:[],ventas:[],cortes:[],folio:0,fondo:0,movs:[],queue:[]};
+}
+function load(){
+  try{const t=localStorage.getItem(KEY);if(t){const o=JSON.parse(t);if(o&&o.v===1){o.cfg={...defCfg,...o.cfg};migrar(o);return o}}}catch(e){}
+  return fresh();
+}
+function migrar(o){const nav=SEED.filter(p=>p.cat==='Navidad 2026');if(nav.length&&!(o.productos||[]).some(p=>p.cat==='Navidad 2026')){o.productos=(o.productos||[]).concat(nav.map(p=>({...p,tienda:false,inv:false,stock:0,min:0,barra:false,ml:null,cap:750})));if(!(o.cats||[]).includes('Navidad 2026'))o.cats=(o.cats||[]).filter(k=>!TIENDA_CATS.includes(k)).concat(['Navidad 2026'],TIENDA_CATS)}
+  (o.productos||[]).forEach(p=>{if(p.barra===undefined){p.barra=/oz/i.test(p.porcion||'');p.ml=null;p.cap=750}})}
+let saveOk=true;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveOk=true}catch(e){if(saveOk)toast('No se pudo guardar en este navegador. Descarga un respaldo en Ajustes.');saveOk=false}}
+S=load();
+
+/* ---------- utilidades ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2=n=>Math.round((+n||0)*100)/100;
+const money=n=>'$'+r2(n).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});
+const money0=n=>'$'+r2(n).toLocaleString('es-MX',{maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,'0');
+const fdt=t=>{const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${String(d.getFullYear()).slice(2)} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const fh=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const num=v=>{const n=parseFloat(String(v).replace(/[$,\s]/g,''));return isFinite(n)?n:0};
+const prod=id=>S.productos.find(p=>p.id===id);
+const ozDe=p=>{const m=String(p.porcion||'').match(/([\d.]+)\s*oz/i);return m?+m[1]:1.5};
+const mlCopa=p=>r2(ozDe(p)*29.5735);
+const tracked=p=>!!(p&&p.barra&&p.ml!==null&&p.ml!==undefined&&p.ml!=='');
+const cupo=p=>p.inv?p.stock:tracked(p)?Math.floor((p.ml+0.01)/mlCopa(p)):Infinity;
+const disponible=p=>p&&p.menu&&cupo(p)>0;
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',2600)}
+function ask(msg,ok='Aceptar',danger){return new Promise(res=>{openModal(`<h3 style="margin-top:0">${esc(msg)}</h3><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" id="aN">Cancelar</button><button class="btn ${danger?'d':'p'}" id="aY">${esc(ok)}</button></div>`);$('aN').onclick=()=>{closeModal();res(false)};$('aY').onclick=()=>{closeModal();res(true)}})}
+function openModal(h){$('mbox').innerHTML=h;$('modal').classList.add('on');$('mbox').scrollTop=0}
+function closeModal(){$('modal').classList.remove('on');$('mbox').innerHTML='';modalKind=null}
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal'){closeModal();render()}});
+let modalKind=null;
+
+/* ---------- cálculos ---------- */
+function lineasDe(c){const l=c.items.map(it=>{const p=prod(it.pid)||{};return {pid:it.pid,nombre:it.nombre||p.nombre,precio:it.precio,qty:it.qty,tienda:!!it.tienda,...(it.u?{u:it.u}:{}),...(it.orig!==undefined?{orig:it.orig}:{})}});
+  if(c.pedido&&c.pedido.domicilio&&c.pedido.envio>0)l.push({pid:null,nombre:'Envío a domicilio',precio:r2(c.pedido.envio),qty:1,envio:true});return l}
+const anticipado=c=>r2(((c.pedido&&c.pedido.anticipos)||[]).reduce((a,x)=>a+x.monto,0));
+const fechaLarga=t=>{const d=new Date(t);return d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})+' · '+fh(t)};
+const diaRel=t=>{const a=new Date();a.setHours(0,0,0,0);const b=new Date(t);b.setHours(0,0,0,0);const d=Math.round((b-a)/864e5);return d<0?['Atrasado','r']:d===0?['Hoy','w']:d===1?['Mañana','w']:['En '+d+' días','']};
+function sumas(lin){let consumo=0,tienda=0,envio=0;lin.forEach(l=>{const v=l.precio*l.qty;l.envio?envio+=v:l.tienda?tienda+=v:consumo+=v});return {consumo:r2(consumo),tienda:r2(tienda),envio:r2(envio),total:r2(consumo+tienda+envio)}}
+const sug=consumo=>r2(consumo*(+S.cfg.propina||0)/100);
+const UN={persona:['pers.','por persona'],kg:['kg','/kg'],l:['L','/litro'],'6p':['× 6 porc.','/6 porciones']};
+const pasoU=u=>u==='kg'||u==='l'?0.5:1;
+const fq=n=>String(r2(n)).replace(/\.0+$/,'');
+const fmtQty=l=>l.u&&UN[l.u]?(l.u==='6p'?`${fq(l.qty)} ${UN[l.u][0]}`:`${fq(l.qty)} ${UN[l.u][0]}`):fq(l.qty);
+const precioU=p=>money0(p.precio)+(p.unidad&&UN[p.unidad]?(p.unidad==='persona'?' p/p':UN[p.unidad][1]):'');
+
+/* ---------- ticket ---------- */
+function tkHead(){return `<div class="c b g">${esc(S.cfg.negocio.toUpperCase())}</div><div class="hr"></div>`}
+function tkFoot(ped){return `<div class="hr"></div>${ped&&S.cfg.leyendaPed?`<div class="c sm">${esc(S.cfg.leyendaPed)}</div>`:`<div class="c sm">${esc(S.cfg.leyenda)}</div><div class="c b">${esc(S.cfg.clabe)}</div>`}<div class="hr"></div><div class="c b">${esc(S.cfg.mensaje)}</div>`}
+function ticketHTML(o){
+  // o: {folio,nombre,fecha,lineas,parte:{label,consumo,tienda,share},pago}
+  let h=tkHead();
+  h+=`<div class="r"><span>Folio ${pad4(o.folio)}</span><span>${fdt(o.fecha)}</span></div>`;
+  if(o.pedido){const pe=o.pedido;h+=`<div class="b">PEDIDO</div><div>Cliente: ${esc(pe.cliente)}</div>${pe.tel?`<div>Tel: ${esc(pe.tel)}</div>`:''}<div class="b">Entrega: ${fdt(pe.entrega)}</div>${pe.domicilio?`<div>A domicilio: ${esc(pe.dir)}</div>`:'<div>Recoge en el local</div>'}${pe.notas?`<div class="sm">Notas: ${esc(pe.notas)}</div>`:''}`}
+  else h+=`<div>Cuenta: ${esc(o.nombre)}</div>`;
+  if(o.parte&&o.parte.label)h+=`<div class="b">${esc(o.parte.label)}</div>`;
+  h+='<div class="hr"></div>';
+  h+=o.lineas.map(l=>`<div class="r"><span>${fmtQty(l)} ${esc(l.nombre)}</span><span>${money(l.precio*l.qty)}</span></div>`).join('');
+  h+='<div class="hr"></div>';
+  const s=sumas(o.lineas);
+  let consumo=s.consumo,tienda=s.tienda,envio=s.envio;
+  if(o.parte&&o.parte.share){h+=`<div class="r"><span>Total de la cuenta</span><span>${money(s.total)}</span></div>`;consumo=o.parte.consumo;tienda=o.parte.tienda;envio=o.parte.envio||0}
+  const tot=r2(consumo+tienda+envio),pr=o.pedido?0:sug(consumo);
+  h+=`<div class="r b g"><span>${o.parte&&o.parte.share?'TU PARTE':'TOTAL'}</span><span>${money(tot)}</span></div>`;
+  if(pr>0){h+=`<div class="r"><span>Propina sugerida ${S.cfg.propina}%${tienda>0?'*':''}</span><span>${money(pr)}</span></div><div class="r b"><span>TOTAL CON PROPINA</span><span>${money(tot+pr)}</span></div>`;
+    if(tienda>0)h+=`<div class="sm">*Sobre consumo, no incluye botellas ni productos</div>`}
+  if(o.pedido){const an=r2((o.pedido.anticipos||[]).reduce((a,x)=>a+x.monto,0));if(an>0)h+=`<div class="r"><span>Anticipo</span><span>-${money(an)}</span></div><div class="r b g"><span>SALDO</span><span>${money(tot-an)}</span></div>`}
+  if(o.pago){h+='<div class="hr"></div>'+o.pago}
+  return `<div class="tk">${h+tkFoot(!!o.pedido)}</div>`;
+}
+const pad4=n=>String(n).padStart(4,'0');
+function applyTk(){document.documentElement.style.setProperty('--tw',S.cfg.ancho);document.documentElement.style.setProperty('--tf',S.cfg.letra+'px')}
+function imprimir(html){applyTk();$('print').innerHTML=html;try{window.print()}catch(e){}setTimeout(()=>{if(window.self!==window.top)toast('Si no se abrió la impresión, abre el archivo .html en el navegador del dispositivo.')},400)}
+
+/* ---------- navegación ---------- */
+const TABS=[['cuentas','Cuentas'],['catalogo','Catálogo'],['inventario','Inventario'],['corte','Corte del día'],['ajustes','Ajustes']];
+let V={tab:'cuentas',cid:null,cat:'Todas',q:'',add:false,icat:'Todas'};
+function tabs(){$('tabs').innerHTML=TABS.map(([k,n])=>`<button data-act="tab" data-k="${k}" class="${V.tab===k?'on':''}">${n}</button>`).join('')}
+function render(){
+  tabs();applyTk();
+  const f={cuentas:vCuentas,catalogo:vCatalogo,inventario:vInventario,corte:vCorte,ajustes:vAjustes}[V.tab];
+  $('bar').innerHTML='';
+  $('main').innerHTML=f();
+  post&&post();post=null;
+}
+let post=null;
+
+/* ---------- CUENTAS ---------- */
+function vCuentas(){
+  if(V.cid){const c=S.cuentas.find(x=>x.id===V.cid);if(c)return V.add?vAgregar(c):vCuenta(c);V.cid=null}
+  const abiertas=S.cuentas.filter(c=>c.tipo!=='pedido');
+  const peds=S.cuentas.filter(c=>c.tipo==='pedido').sort((a,b)=>a.pedido.entrega-b.pedido.entrega);
+  let h=`<div class="row" style="margin-bottom:14px"><button class="btn p" data-act="nueva">+ Nueva cuenta</button><button class="btn m" data-act="mostrador">Venta de mostrador</button><button class="btn" data-act="nuevoPedido">+ Pedido</button></div>`;
+  if(peds.length)h+=`<h2>Pedidos por entregar <span class="mute">(${peds.length})</span></h2><div class="grid" style="margin-bottom:22px">${peds.map(c=>{const s=sumas(lineasDe(c)),an=anticipado(c),[dl,dc]=diaRel(c.pedido.entrega);return `<button class="card cta" data-act="abrir" data-id="${c.id}"><span class="tag ${dc}">${dl}</span> <span class="mute">${esc(fechaLarga(c.pedido.entrega))}</span><b style="margin-top:4px">${esc(c.pedido.cliente)}</b><span class="mute">Folio ${pad4(c.folio)} · ${c.pedido.domicilio?'A domicilio':'Recoge'}${an>0?' · anticipo '+money0(an):''}</span><div class="tot">${money(s.total-an)}<span class="mute" style="font-size:14px;font-weight:400"> ${an>0?'saldo':'total'}</span></div></button>`}).join('')}</div>`;
+  h+=`<h2>Cuentas abiertas <span class="mute">(${abiertas.length})</span></h2>`;
+  if(!abiertas.length)h+=`<div class="empty">No hay cuentas abiertas. Abre una con “Nueva cuenta”.</div>`;
+  else h+=`<div class="grid">${abiertas.map(c=>{const s=sumas(lineasDe(c));const n=c.items.reduce((a,i)=>a+i.qty,0);return `<button class="card cta" data-act="abrir" data-id="${c.id}"><b>${esc(c.nombre)}</b><span class="mute">${c.tipo==='mostrador'?'Mostrador · ':''}Folio ${pad4(c.folio)} · desde ${fh(c.abierta)} · ${n} ${n===1?'producto':'productos'}</span><div class="tot">${money(s.total)}</div></button>`}).join('')}</div>`;
+  const hoy=S.ventas.filter(v=>!v.corte).slice(-10).reverse();
+  if(hoy.length){h+=`<h3>Cobradas sin corte</h3><div class="list">${hoy.map(v=>`<div class="li"><div class="n">${esc(v.nombre)}<small>Folio ${pad4(v.folio)} · ${fh(v.cerrada)} · ${v.partes.length>1?v.partes.length+' partes':METN[v.partes[0].metodo]}</small></div><span class="price">${money(v.total)}</span><button class="btn s" data-act="reimp" data-id="${v.id}">Ticket</button></div>`).join('')}</div>`}
+  return h;
+}
+function nuevaCuenta(tipo){
+  if(tipo==='mostrador'){crearCuenta('Mostrador','mostrador');return}
+  openModal(`<h3 style="margin-top:0">Nueva cuenta</h3><label class="f" for="cn">Nombre de la cuenta</label><input type="text" id="cn" placeholder="Ej. Terraza, Mesa 4, Juan para llevar" autocomplete="off"><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn p" id="cnOk">Abrir cuenta</button></div>`);
+  const go=()=>{const n=$('cn').value.trim();if(!n){$('cn').focus();return}closeModal();crearCuenta(n,'mesa')};
+  $('cnOk').onclick=go;$('cn').onkeydown=e=>{if(e.key==='Enter')go()};setTimeout(()=>{const m=$('cn');m&&m.focus()},50);
+}
+function formPedido(c){
+  const pe=c?c.pedido:{cliente:'',tel:'',entrega:null,domicilio:false,dir:'',notas:'',envio:+S.cfg.envio||0};
+  const d=pe.entrega?new Date(pe.entrega):new Date(Date.now()+864e5);
+  const dv=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,tv=pe.entrega?`${pad(d.getHours())}:${pad(d.getMinutes())}`:'14:00';
+  openModal(`<div class="row"><h3 class="grow" style="margin:0">${c?'Datos del pedido':'Nuevo pedido'}</h3><button class="btn s" data-act="cerrarModal">Cerrar</button></div>
+  <label class="f" for="pd_cli">Nombre del cliente</label><input type="text" id="pd_cli" value="${esc(pe.cliente)}" autocomplete="off">
+  <label class="f" for="pd_tel">Teléfono (WhatsApp)</label><input type="text" id="pd_tel" inputmode="tel" value="${esc(pe.tel)}" placeholder="10 dígitos" autocomplete="off">
+  <div class="grid"><div><label class="f" for="pd_dia">Fecha de entrega</label><input type="date" id="pd_dia" value="${dv}" style="width:100%;min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></div>
+  <div><label class="f" for="pd_hora">Hora</label><input type="time" id="pd_hora" value="${tv}" style="width:100%;min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)"></div></div>
+  <label class="chk"><input type="checkbox" id="pd_dom" ${pe.domicilio?'checked':''}> Entrega a domicilio</label>
+  <div id="pd_domf" style="${pe.domicilio?'':'display:none'}"><label class="f" for="pd_dir">Dirección de entrega</label><textarea id="pd_dir">${esc(pe.dir)}</textarea>
+  <label class="f" for="pd_env">Costo de envío</label><input type="number" id="pd_env" inputmode="decimal" min="0" value="${pe.envio||''}" placeholder="${S.cfg.envio||0}" style="max-width:180px">${!(+S.cfg.envio)?'<p class="mute" style="margin:4px 0 0">Fija la tarifa en Ajustes para que se llene sola.</p>':''}</div>
+  <label class="f" for="pd_not">Notas</label><textarea id="pd_not" placeholder="Ej. sin cebolla, tocar en el portón">${esc(pe.notas)}</textarea>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn p" id="pdOk">${c?'Guardar':'Crear pedido'}</button></div>`);
+  $('pd_dom').onchange=()=>{$('pd_domf').style.display=$('pd_dom').checked?'':'none';if($('pd_dom').checked&&!$('pd_env').value&&+S.cfg.envio)$('pd_env').value=S.cfg.envio};
+  setTimeout(()=>{const m=$('pd_cli');m&&!c&&m.focus()},50);
+  $('pdOk').onclick=()=>{
+    const cli=$('pd_cli').value.trim(),dia=$('pd_dia').value,hora=$('pd_hora').value||'12:00';
+    if(!cli||!dia){toast('Escribe el cliente y la fecha de entrega');return}
+    const [y,mo,da]=dia.split('-').map(Number),[hh,mi]=hora.split(':').map(Number);
+    const dom=$('pd_dom').checked;
+    if(dom&&!$('pd_dir').value.trim()){toast('Escribe la dirección de entrega');return}
+    const nd={cliente:cli,tel:$('pd_tel').value.trim(),entrega:new Date(y,mo-1,da,hh,mi).getTime(),domicilio:dom,dir:dom?$('pd_dir').value.trim():'',envio:dom?r2(num($('pd_env').value)):0,notas:$('pd_not').value.trim(),anticipos:(pe.anticipos||[])};
+    closeModal();
+    if(c){c.pedido=nd;c.nombre='Pedido · '+cli;save();syncCuenta(c);render()}
+    else{const n={id:uid(),folio:++S.folio,nombre:'Pedido · '+cli,tipo:'pedido',abierta:Date.now(),items:[],pedido:nd};S.cuentas.push(n);save();syncCuenta(n);syncCfg();V.cid=n.id;V.add=true;V.q='';V.cat=S.cats.includes('Navidad 2026')?'Navidad 2026':'Todas';render()}
+  };
+}
+function waTexto(c){
+  const pe=c.pedido,lin=lineasDe(c),s=sumas(lin),an=anticipado(c);
+  let t=`*${S.cfg.negocio}*\nPedido folio ${pad4(c.folio)}\n\nCliente: ${pe.cliente}\nEntrega: ${fechaLarga(pe.entrega)}\n${pe.domicilio?'A domicilio: '+pe.dir:'Recoge en el local'}\n${pe.notas?'Notas: '+pe.notas+'\n':''}\n`;
+  t+=lin.map(l=>`${fmtQty(l)} ${l.nombre} — ${money(l.precio*l.qty)}`).join('\n');
+  t+=`\n\n*Total: ${money(s.total)}*`;
+  if(an>0)t+=`\nAnticipo: ${money(an)}\n*Saldo: ${money(s.total-an)}*`;
+  t+=`\n\n${S.cfg.leyendaPed||(S.cfg.leyenda+' '+S.cfg.clabe)}\n\n${S.cfg.mensaje}`;
+  return t;
+}
+function waLink(c){let d=String(c.pedido.tel||'').replace(/\D/g,'');if(d.length===10)d='52'+d;return d.length>=11?`https://wa.me/${d}?text=${encodeURIComponent(waTexto(c))}`:''}
+function formAnticipo(c){
+  const s=sumas(lineasDe(c)),an=anticipado(c),saldo=r2(s.total-an);
+  if(saldo<=0){toast('El pedido ya está pagado por completo');return}
+  let met='efectivo';
+  openModal(`<h3 style="margin-top:0">Anticipo · ${esc(c.pedido.cliente)}</h3><p class="mute">Total ${money(s.total)} · pagado ${money(an)} · saldo <b>${money(saldo)}</b></p>
+  <label class="f" for="an_m">Monto del anticipo</label><input type="number" id="an_m" inputmode="decimal" min="0" placeholder="${r2(saldo/2)}" style="max-width:200px">
+  <div class="row" style="margin-top:6px"><button class="btn s" id="an50">50%: ${money0(r2(saldo/2))}</button><button class="btn s" id="an100">Todo: ${money0(saldo)}</button></div>
+  <label class="f">Forma de pago</label><div class="seg" id="an_seg">${MET.map(m=>`<button data-m="${m}" class="${m===met?'on':''}">${m==='transferencia'?'Transfer.':METN[m]}</button>`).join('')}</div>
+  <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn p" id="anOk">Registrar anticipo</button></div>`);
+  $('an50').onclick=()=>$('an_m').value=r2(saldo/2);$('an100').onclick=()=>$('an_m').value=saldo;
+  $('an_seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;met=b.dataset.m;[...$('an_seg').children].forEach(x=>x.classList.toggle('on',x===b))};
+  $('anOk').onclick=()=>{const m=r2(num($('an_m').value));if(m<=0||m>saldo+0.001){toast('El anticipo debe ser mayor a 0 y no pasar del saldo');return}
+    const base=s.total||1,f=m/base;const co=r2(s.consumo*f),ti=r2(s.tienda*f),en=r2(m-co-ti);
+    const pagos={efectivo:0,tarjeta:0,transferencia:0};pagos[met]=m;
+    const v={id:uid(),folio:c.folio,nombre:'Anticipo · '+c.pedido.cliente,tipo:'anticipo',abierta:c.abierta,cerrada:Date.now(),lineas:[],consumo:co,tienda:ti,total:m,partes:[{label:'Anticipo',consumo:co,tienda:ti,envio:en,metodo:met,pagos,propina:0,propMet:met,recibido:null,cambio:null}],corte:null,pedido:{cuenta:c.id,cliente:c.pedido.cliente,entrega:c.pedido.entrega}};
+    S.ventas.push(v);c.pedido.anticipos=(c.pedido.anticipos||[]).concat({id:v.id,t:v.cerrada,monto:m,metodo:met});save();syncVenta(v);syncCuenta(c);closeModal();render();toast('Anticipo registrado: '+money(m))};
+}
+function crearCuenta(nombre,tipo){const c={id:uid(),folio:++S.folio,nombre,tipo,abierta:Date.now(),items:[]};S.cuentas.push(c);save();syncCuenta(c);syncCfg();V.cid=c.id;V.add=true;V.q='';V.cat='Todas';render()}
+function vCuenta(c){
+  const lin=lineasDe(c),s=sumas(lin);
+  let h=`<div class="row" style="margin-bottom:6px"><button class="btn s" data-act="volver">← Cuentas</button><span class="grow"></span>${c.pedido?'':'<button class="btn s" data-act="renombrar">Renombrar</button>'}<button class="btn s d" data-act="cancelarCuenta">Cancelar ${c.pedido?'pedido':'cuenta'}</button></div>`;
+  if(c.pedido){const pe=c.pedido,[dl,dc]=diaRel(pe.entrega);h+=`<h2>Pedido · ${esc(pe.cliente)}</h2><div class="card" style="margin-bottom:12px"><div class="row"><span class="tag ${dc}">${dl}</span><b>${esc(fechaLarga(pe.entrega))}</b><span class="grow"></span><button class="btn s" data-act="editPedido">Editar datos</button></div><p style="margin:8px 0 0">${pe.domicilio?'A domicilio: '+esc(pe.dir):'Recoge en el local'}</p>${pe.tel?`<p class="mute" style="margin:4px 0 0">Tel. ${esc(pe.tel)}</p>`:''}${pe.notas?`<p class="mute" style="margin:4px 0 0">Notas: ${esc(pe.notas)}</p>`:''}<p class="mute" style="margin:4px 0 0">Folio ${pad4(c.folio)} · levantado ${fdt(c.abierta)}</p></div>`}
+  else h+=`<h2>${esc(c.nombre)}</h2><p class="mute" style="margin-top:-8px">${c.tipo==='mostrador'?'Venta de mostrador · ':''}Folio ${pad4(c.folio)} · abierta a las ${fh(c.abierta)}</p>`;
+  if(!c.items.length)h+=`<div class="empty">La cuenta está vacía. Agrega productos.</div>`;
+  else h+=`<div class="list">${c.items.map((it,i)=>{const p=prod(it.pid);const sin=p&&cupo(p)<cantEnCuentas(p.id);return `<div class="li"><div class="n" data-act="editItem" data-i="${i}" style="cursor:pointer">${esc(it.nombre)}<small>${it.orig!==undefined&&it.orig!==it.precio?`<span class="tag w">precio ajustado</span> <s>${money0(it.orig)}</s> `:''}${it.u?money0(it.precio)+(it.u==='persona'?' por persona':UN[it.u][1]):money(it.precio)+' c/u'}${it.tienda?' · tienda':''}${sin?' · <span class="tag r">sin existencias suficientes</span>':''}</small></div><div class="qty"><button data-act="menos" data-i="${i}" aria-label="Menos">−</button><b style="min-width:${it.u?56:24}px">${it.u?fmtQty(it):it.qty}</b><button data-act="mas" data-i="${i}" aria-label="Más">+</button></div><button class="btn s" data-act="editItem" data-i="${i}" aria-label="Editar precio de ${esc(it.nombre)}" style="min-width:76px;text-align:right;font-weight:600">${money(it.precio*it.qty)}</button></div>`}).join('')}</div><p class="mute" style="margin:6px 0 0;font-size:13px">Toca una partida para cambiar su precio o cantidad.</p>`;
+  const an=anticipado(c);
+  h+=`<div class="sum">${s.tienda>0||s.envio>0?`<div><span>Consumo</span><span>${money(s.consumo)}</span></div>`:''}${s.tienda>0?`<div><span>Botellas y productos</span><span>${money(s.tienda)}</span></div>`:''}${s.envio>0?`<div><span>Envío a domicilio</span><span>${money(s.envio)}</span></div>`:''}<div class="big"><span>Total</span><span>${money(s.total)}</span></div>${an>0?(c.pedido.anticipos.map(x=>`<div class="mute"><span>Anticipo ${fdt(x.t)} · ${METN[x.metodo]}</span><span>-${money(x.monto)}</span></div>`).join('')+`<div class="big"><span>Saldo</span><span>${money(s.total-an)}</span></div>`):''}${s.consumo>0&&!c.pedido?`<div class="mute"><span>Propina sugerida ${S.cfg.propina}%</span><span>${money(sug(s.consumo))}</span></div>`:''}</div>`;
+  if(c.pedido){const wl=waLink(c);
+    post=()=>{$('bar').innerHTML=`<div class="bar"><div class="in"><button class="btn m" data-act="agregar">+ Agregar</button>${wl&&c.items.length?`<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit" href="${esc(wl)}" target="_blank" rel="noopener">WhatsApp</a>`:`<button class="btn" data-act="waSin">WhatsApp</button>`}<button class="btn" data-act="anticipo" ${c.items.length?'':'disabled'}>Anticipo</button><button class="btn p grow" data-act="cobrar" ${c.items.length?'':'disabled'}>Entregar y cobrar ${money(s.total-an)}</button></div></div>`};
+  }else
+  post=()=>{$('bar').innerHTML=`<div class="bar"><div class="in"><button class="btn m grow" data-act="agregar">+ Agregar</button><button class="btn" data-act="precuenta" ${c.items.length?'':'disabled'}>Imprimir cuenta</button><button class="btn p grow" data-act="cobrar" ${c.items.length?'':'disabled'}>Cobrar ${money(s.total)}</button></div></div>`};
+  return h;
+}
+function cantEnCuentas(pid){return S.cuentas.reduce((a,c)=>a+c.items.filter(i=>i.pid===pid).reduce((b,i)=>b+i.qty,0),0)}
+function vAgregar(c){
+  let cats=['Todas',...S.cats.filter(k=>S.productos.some(p=>p.cat===k&&disponible(p)))];
+  if(c.tipo==='pedido'&&cats.includes('Navidad 2026'))cats=['Navidad 2026',...cats.filter(k=>k!=='Navidad 2026')];
+  const q=V.q.toLowerCase();
+  const lista=S.productos.filter(p=>disponible(p)&&(V.cat==='Todas'||p.cat===V.cat)&&(!q||[p.nombre,p.marca,p.productor,p.planta,p.region,p.clave].join(' ').toLowerCase().includes(q)));
+  const enC=pid=>c.items.filter(i=>i.pid===pid).reduce((a,i)=>a+i.qty,0);
+  let h=`<div class="row" style="margin-bottom:8px"><button class="btn s" data-act="listo">← ${esc(c.nombre)}</button></div><h2>Agregar a ${esc(c.nombre)}</h2>`;
+  h+=`<input type="search" id="q" placeholder="Buscar por nombre, marca, productor o clave" value="${esc(V.q)}" autocomplete="off" style="margin-bottom:8px">`;
+  h+=`<div class="chips">${cats.map(k=>`<button data-act="fcat" data-k="${esc(k)}" class="${V.cat===k?'on':''}">${esc(k)}</button>`).join('')}</div>`;
+  let lastSub=null;
+  h+=`<div class="list" id="plist">${lista.length?lista.map(p=>{const n=enC(p.id);const hd=V.cat===p.cat&&p.sub&&p.sub!==lastSub?`<div class="li" style="background:var(--soft);font-weight:600">${esc(p.sub)}</div>`:'';lastSub=p.sub;return hd+`<div class="li"><div class="n">${esc(p.nombre)}<small>${esc(detalle(p))}${p.inv?` · quedan ${p.stock}`:tracked(p)?` · ${cupo(p)} ${cupo(p)===1?'copa':'copas'}`:''}</small></div><span class="price">${precioU(p)}</span>${n?`<span class="tag w">${p.unidad?fmtQty({qty:n,u:p.unidad}):n}</span>`:''}<button class="btn s p" data-act="add" data-id="${p.id}" ${cantEnCuentas(p.id)>=cupo(p)?'disabled':''}>+</button></div>`}).join(''):'<div class="empty">Nada coincide con la búsqueda.</div>'}</div>`;
+  const s=sumas(lineasDe(c));
+  post=()=>{$('bar').innerHTML=`<div class="bar"><div class="in"><span class="grow"><b>${money(s.total)}</b> <span class="mute">· ${c.items.reduce((a,i)=>a+i.qty,0)} productos</span></span><button class="btn p" data-act="listo">Listo</button></div></div>`;
+    const qi=$('q');if(qi){qi.oninput=()=>{V.q=qi.value;const pos=qi.selectionStart;render();const n=$('q');n.focus();n.setSelectionRange(pos,pos)}}};
+  return h;
+}
+function detalle(p){if(p.unidad)return [p.cat,p.sub,p.minPed&&p.minPed!==pasoU(p.unidad)?'mínimo '+fmtQty({qty:p.minPed,u:p.unidad}):'',p.desc&&p.desc.length<90?p.desc:''].filter(Boolean).join(' · ');return [p.cat,p.porcion,p.planta&&p.planta!==p.nombre?p.planta:'',p.grados?p.grados+'%':'',p.region,p.marca||p.productor].filter(Boolean).join(' · ')}
+function addItem(c,pid){const p=prod(pid);if(!p)return;if(cantEnCuentas(pid)>=cupo(p)){toast('Ya no hay existencias de '+p.nombre);return}
+  const it=c.items.find(i=>i.pid===pid&&i.precio===p.precio);if(it)it.qty=r2(it.qty+pasoU(p.unidad));else c.items.push({pid,nombre:p.nombre,precio:p.precio,qty:p.minPed||1,tienda:!!p.tienda,...(p.unidad?{u:p.unidad}:{})});save();syncCuenta(c);toast('Agregado: '+p.nombre+(p.unidad&&!it?` (mínimo ${fmtQty({qty:p.minPed||1,u:p.unidad})})`:''))}
+
+/* ---------- COBRO ---------- */
+let K=null;
+function abrirCobro(c){
+  K={cid:c.id,modo:'una',n:2,asig:{},partes:[]};
+  modalKind='cobro';renderCobro();
+}
+function unidades(c){const u=[];c.items.forEach((it,i)=>{if(it.u){u.push({key:i+'-0',i,it,q:it.qty});return}for(let k=0;k<it.qty;k++)u.push({key:i+'-'+k,i,it,q:1})});return u}
+function partesDe(c){
+  const lin=lineasDe(c),s=sumas(lin);
+  if(c.pedido){const an=anticipado(c),f=s.total>0?(s.total-an)/s.total:0;const co=r2(s.consumo*f),ti=r2(s.tienda*f),en=r2(s.total-an-co-ti);return [{label:an>0?'Saldo del pedido':'',lineas:lin,consumo:co,tienda:ti,envio:en}]}
+  if(K.modo==='una')return [{label:'',lineas:lin,consumo:s.consumo,tienda:s.tienda,envio:s.envio}];
+  if(K.modo==='iguales'){const n=K.n,out=[];let ac=0,at=0;for(let k=1;k<=n;k++){const co=k<n?r2(s.consumo/n):r2(s.consumo-ac),ti=k<n?r2(s.tienda/n):r2(s.tienda-at);ac+=co;at+=ti;out.push({label:`Parte ${k} de ${n}`,lineas:lin,consumo:co,tienda:ti,share:1})}return out}
+  const n=K.n,grupos=Array.from({length:n},()=>({}));
+  unidades(c).forEach(u=>{const p=(K.asig[u.key]||1)-1;const g=grupos[Math.min(p,n-1)];const k=u.i;g[k]=g[k]||{...lin[u.i],qty:0};g[k].qty=r2(g[k].qty+u.q)});
+  return grupos.map((g,k)=>{const l=Object.values(g);const ss=sumas(l);return {label:`Persona ${k+1}`,lineas:l,consumo:ss.consumo,tienda:ss.tienda}}).filter(p=>p.lineas.length);
+}
+function pk(k){K.partes[k]=K.partes[k]||{metodo:'efectivo',propina:'',propMet:'efectivo',mx:{efectivo:'',tarjeta:'',transferencia:''},recibido:''};return K.partes[k]}
+function pagoParte(p,pd){
+  const tot=r2(p.consumo+p.tienda+(p.envio||0)),prop=r2(num(pd.propina));
+  let pagos={efectivo:0,tarjeta:0,transferencia:0};
+  if(pd.metodo==='mixto'){MET.forEach(m=>pagos[m]=r2(num(pd.mx[m])))}else pagos[pd.metodo]=tot;
+  const suma=r2(MET.reduce((a,m)=>a+pagos[m],0));
+  const propMet=pd.metodo==='mixto'?pd.propMet:pd.metodo;
+  const efe=r2(pagos.efectivo+(propMet==='efectivo'?prop:0));
+  const cambio=pd.recibido!==''?r2(num(pd.recibido)-efe):null;
+  return {tot,prop,pagos,suma,ok:Math.abs(suma-tot)<0.01,propMet,efe,cambio};
+}
+function renderCobro(){
+  const c=S.cuentas.find(x=>x.id===K.cid);if(!c){closeModal();return}
+  const partes=partesDe(c);
+  let h=`<div class="row"><h3 class="grow" style="margin:0">Cobrar · ${esc(c.nombre)}</h3><button class="btn s" data-act="cerrarModal">Cerrar</button></div>`;
+  if(!c.pedido)h+=`<label class="f">¿Cómo se paga?</label><div class="seg">${[['una','Una cuenta'],['iguales','Partes iguales'],['consumo','Por consumo']].map(([k,n])=>`<button data-act="kmodo" data-k="${k}" class="${K.modo===k?'on':''}">${n}</button>`).join('')}</div>`;
+  if(K.modo!=='una'&&!c.pedido)h+=`<label class="f">Número de ${K.modo==='iguales'?'partes':'personas'}</label><div class="qty"><button data-act="kn" data-d="-1">−</button><b>${K.n}</b><button data-act="kn" data-d="1">+</button></div>`;
+  if(K.modo==='consumo'){h+=`<label class="f">¿Quién consumió cada cosa?</label><div class="list">${unidades(c).map(u=>`<div class="li"><div class="n">${esc(u.it.nombre)}<small>${money(u.it.precio)}</small></div><div class="pp">${Array.from({length:K.n},(_,k)=>`<button data-act="asig" data-key="${u.key}" data-p="${k+1}" class="${(K.asig[u.key]||1)===k+1?'on':''}">P${k+1}</button>`).join('')}</div></div>`).join('')}</div>`}
+  h+=partes.map((p,k)=>{const pd=pk(k),r=pagoParte(p,pd),sg=sug(p.consumo);
+    return `<div class="card" style="margin-top:14px"><div class="row"><b class="grow">${p.label||'Pago'}</b><button class="btn s" data-act="tkparte" data-k="${k}">Imprimir ticket</button></div>
+    ${K.modo==='consumo'?`<p class="mute" style="margin:4px 0">${p.lineas.map(l=>l.qty+' '+esc(l.nombre)).join(', ')}</p>`:''}
+    ${c.pedido&&anticipado(c)>0?`<p class="mute" style="margin:4px 0">Ya se pagaron ${money(anticipado(c))} de anticipo.</p>`:''}<div class="sum"><div class="big"><span>A pagar</span><span>${money(r.tot)}</span></div>${p.tienda>0&&p.consumo>0?`<div class="mute"><span>Consumo ${money(p.consumo)} · Tienda ${money(p.tienda)}</span></div>`:''}</div>
+    <label class="f">Forma de pago</label><div class="seg">${['efectivo','tarjeta','transferencia','mixto'].map(m=>`<button data-act="kmet" data-k="${k}" data-m="${m}" class="${pd.metodo===m?'on':''}">${m==='transferencia'?'Transfer.':METN[m]}</button>`).join('')}</div>
+    ${pd.metodo==='mixto'?`<div class="grid" style="margin-top:8px">${MET.map(m=>`<div><label class="f">${METN[m]}</label><input type="number" inputmode="decimal" data-in="mx" data-k="${k}" data-m="${m}" value="${esc(pd.mx[m])}" placeholder="0"></div>`).join('')}</div><p class="mute" style="color:${r.ok?'var(--ok)':'var(--bad)'}">Suma ${money(r.suma)} de ${money(r.tot)}${r.ok?' ✓':''}</p>`:''}
+    <label class="f">Propina que dejó el cliente</label><div class="row"><input type="number" inputmode="decimal" data-in="prop" data-k="${k}" value="${esc(pd.propina)}" placeholder="0" style="max-width:150px">${sg>0?`<button class="btn s" data-act="ksug" data-k="${k}" data-v="${sg}">Sugerida ${money0(sg)}</button>`:''}<button class="btn s" data-act="ksug" data-k="${k}" data-v="">Sin propina</button></div>
+    ${pd.metodo==='mixto'?`<label class="f">La propina se pagó en</label><select data-in="propMet" data-k="${k}">${MET.map(m=>`<option value="${m}" ${pd.propMet===m?'selected':''}>${METN[m]}</option>`).join('')}</select>`:''}
+    ${r.efe>0?`<label class="f">Efectivo recibido (para el cambio)</label><input type="number" inputmode="decimal" data-in="rec" data-k="${k}" value="${esc(pd.recibido)}" placeholder="${r.efe}" style="max-width:200px">${r.cambio!==null?`<p style="font-size:20px;font-weight:700;margin:8px 0 0;color:${r.cambio<0?'var(--bad)':'var(--ok)'}">${r.cambio<0?'Faltan '+money(-r.cambio):'Cambio: '+money(r.cambio)}</p>`:''}`:''}
+    <p class="mute" style="margin-bottom:0">Total cobrado con propina: <b>${money(r.tot+r.prop)}</b></p></div>`}).join('');
+  const todos=partes.every((p,k)=>pagoParte(p,pk(k)).ok);
+  h+=`<div class="row" style="margin-top:16px"><button class="btn p grow" data-act="finCobro" ${todos?'':'disabled'}>${c.pedido?'Marcar entregado y registrar pago':'Cerrar cuenta y registrar pago'}</button></div>${todos?'':'<p class="mute">Revisa que los pagos mixtos sumen el total de cada parte.</p>'}`;
+  const sc=$('mbox').scrollTop;openModal(h);$('mbox').scrollTop=sc;
+}
+function pagoTxt(r,pd){let t='';if(pd.metodo==='mixto')t=MET.filter(m=>r.pagos[m]>0).map(m=>`<div class="r"><span>${METN[m]}</span><span>${money(r.pagos[m])}</span></div>`).join('');else t=`<div class="r"><span>Pago: ${METN[pd.metodo]}</span><span>${money(r.tot)}</span></div>`;
+  if(r.prop>0)t+=`<div class="r"><span>Propina (${METN[r.propMet]})</span><span>${money(r.prop)}</span></div><div class="r b"><span>TOTAL PAGADO</span><span>${money(r.tot+r.prop)}</span></div>`;
+  if(r.cambio!==null&&r.cambio>=0)t+=`<div class="r"><span>Recibido</span><span>${money(num(pd.recibido))}</span></div><div class="r"><span>Cambio</span><span>${money(r.cambio)}</span></div>`;return t}
+function finCobro(){
+  const c=S.cuentas.find(x=>x.id===K.cid);if(!c)return;
+  const lin=lineasDe(c),s=sumas(lin),partes=partesDe(c);
+  const ps=partes.map((p,k)=>{const pd=pk(k),r=pagoParte(p,pd);return {label:p.label,lineas:K.modo==='consumo'?p.lineas:null,consumo:p.consumo,tienda:p.tienda,envio:p.envio||0,share:!!p.share,metodo:pd.metodo,pagos:r.pagos,propina:r.prop,propMet:r.propMet,recibido:pd.recibido===''?null:num(pd.recibido),cambio:r.cambio}});
+  const v={id:uid(),folio:c.folio,nombre:c.nombre,tipo:c.tipo,abierta:c.abierta,cerrada:Date.now(),lineas:lin,consumo:s.consumo,tienda:s.tienda,envio:s.envio,total:s.total,partes:ps,corte:null,pedido:c.pedido||null};
+  S.ventas.push(v);
+  lin.forEach(l=>{const p=prod(l.pid);if(p&&p.inv){p.stock=Math.max(0,p.stock-l.qty);addMov({t:Date.now(),pid:p.id,d:-l.qty,motivo:'Venta folio '+c.folio})}
+    else if(tracked(p)){const d=r2(l.qty*mlCopa(p));p.ml=Math.max(0,r2(p.ml-d));addMov({t:Date.now(),pid:p.id,ml:-d,motivo:'Venta folio '+c.folio})}});
+  S.cuentas=S.cuentas.filter(x=>x.id!==c.id);save();
+  syncVenta(v);[...new Set(lin.map(l=>prod(l.pid)))].filter(p=>p&&(p.inv||tracked(p))).forEach(syncProd);delRow('cuentas_abiertas',c.id);
+  closeModal();K=null;V.cid=null;V.add=false;render();
+  toast(c.pedido?'Pedido entregado':'Cuenta cobrada: '+money(s.total));
+  const agot=[...new Set(lin.map(l=>prod(l.pid)))].filter(p=>p&&(p.inv||tracked(p))&&cupo(p)===0);if(agot.length)setTimeout(()=>toast('Agotado y fuera del menú: '+agot.map(p=>p.nombre).join(', ')),2700);
+}
+function ticketVenta(v,k){const p=v.partes[k];
+  if(v.tipo==='anticipo')return `<div class="tk">${tkHead()}<div class="r"><span>Folio ${pad4(v.folio)}</span><span>${fdt(v.cerrada)}</span></div><div class="b">ANTICIPO DE PEDIDO</div><div>Cliente: ${esc(v.pedido&&v.pedido.cliente)}</div>${v.pedido&&v.pedido.entrega?`<div>Entrega: ${fdt(v.pedido.entrega)}</div>`:''}<div class="hr"></div><div class="r b g"><span>RECIBIDO</span><span>${money(v.total)}</span></div><div>Pago: ${METN[p.metodo]}</div>${tkFoot(true)}</div>`;
+  const lineas=p.lineas||v.lineas;const pd={metodo:p.metodo,recibido:p.recibido===null?'':p.recibido};const r={tot:r2(p.consumo+p.tienda+(p.envio||0)),prop:p.propina,pagos:p.pagos,propMet:p.propMet,cambio:p.cambio};
+  return ticketHTML({folio:v.folio,nombre:v.nombre,fecha:v.cerrada,lineas,parte:v.partes.length>1||p.share?{label:p.label,consumo:p.consumo,tienda:p.tienda,envio:p.envio,share:p.share}:null,pedido:v.pedido||null,pago:pagoTxt(r,pd)})}
+
+/* ---------- CATÁLOGO ---------- */
+function vCatalogo(){
+  const cats=['Todas',...S.cats];
+  const q=V.q.toLowerCase();
+  const lista=S.productos.filter(p=>(V.cat==='Todas'||p.cat===V.cat)&&(!q||[p.nombre,p.marca,p.productor,p.planta,p.region,p.clave].join(' ').toLowerCase().includes(q)));
+  const act=S.productos.filter(disponible).length;
+  let h=`<div class="row"><h2 class="grow" style="margin-bottom:4px">Catálogo</h2><button class="btn p" data-act="nuevoProd">+ Producto</button></div><p class="mute" style="margin-top:0">${act} de ${S.productos.length} productos visibles en el menú. Desmarca “En menú” para ocultar uno.</p>`;
+  h+=`<input type="search" id="q" placeholder="Buscar producto" value="${esc(V.q)}" autocomplete="off" style="margin-bottom:8px">`;
+  h+=`<div class="chips">${cats.map(k=>`<button data-act="fcat" data-k="${esc(k)}" class="${V.cat===k?'on':''}">${esc(k)}</button>`).join('')}</div>`;
+  h+=`<div class="list">${lista.length?lista.map(p=>`<div class="li"><label class="chk" title="En menú"><input type="checkbox" data-in="menu" data-id="${p.id}" ${p.menu?'checked':''} aria-label="En menú: ${esc(p.nombre)}"></label><div class="n">${esc(p.nombre)}<small>${esc(detalle(p))}${p.tienda?' · tienda':''}${p.inv?` · existencias ${p.stock}`:''}${tracked(p)?` · botella ${Math.round(p.ml)} ml`:p.barra?' · botella sin capturar':''}${cupo(p)===0?' · <span class="tag r">agotado</span>':''}</small></div><span class="price">${precioU(p)}</span><button class="btn s" data-act="editProd" data-id="${p.id}">Editar</button></div>`).join(''):'<div class="empty">No hay productos en esta vista.</div>'}</div>`;
+  post=()=>{const qi=$('q');if(qi)qi.oninput=()=>{V.q=qi.value;const pos=qi.selectionStart;render();const n=$('q');n.focus();n.setSelectionRange(pos,pos)}};
+  return h;
+}
+function formProd(p){
+  const n=!p;p=p||{id:'',cat:V.cat!=='Todas'?V.cat:'',nombre:'',precio:'',menu:true,tienda:TIENDA_CATS.includes(V.cat),inv:TIENDA_CATS.includes(V.cat),stock:0,min:0,barra:false,ml:null,cap:750};
+  const F=(k,l,t='text',x='')=>`<label class="f" for="f_${k}">${l}</label><input type="${t}" id="f_${k}" value="${esc(p[k]??'')}" ${x}>`;
+  openModal(`<div class="row"><h3 class="grow" style="margin:0">${n?'Nuevo producto':'Editar producto'}</h3><button class="btn s" data-act="cerrarModal">Cerrar</button></div>
+  ${F('nombre','Nombre')}
+  <label class="f" for="f_cat">Categoría</label><input type="text" id="f_cat" list="dlcat" value="${esc(p.cat)}" autocomplete="off"><datalist id="dlcat">${S.cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+  <div class="grid">${'<div>'+F('precio','Precio','number','inputmode="decimal" min="0" step="1"')+'</div><div>'+F('porcion','Porción (ej. 1.5 oz, 750 ml)')+'</div>'}</div>
+  <div class="grid"><div><label class="f" for="f_unidad">Se vende por</label><select id="f_unidad"><option value="">Pieza / porción</option>${Object.entries(UN).map(([k,v])=>`<option value="${k}" ${p.unidad===k?'selected':''}>${k==='persona'?'Persona':k==='kg'?'Kilogramo':k==='l'?'Litro':'6 porciones'}</option>`).join('')}</select></div><div>${F('minPed','Cantidad mínima','number','inputmode="decimal" min="0" step="0.5"')}</div><div>${F('sub','Sección (ej. Los clásicos)')}</div></div>
+  <label class="f" for="f_desc">Descripción</label><textarea id="f_desc">${esc(p.desc||'')}</textarea>
+  <label class="chk"><input type="checkbox" id="f_menu" ${p.menu?'checked':''}> En menú</label>
+  <label class="chk"><input type="checkbox" id="f_tienda" ${p.tienda?'checked':''}> Venta de tienda (sin propina, corte aparte)</label>
+  <label class="chk"><input type="checkbox" id="f_inv" ${p.inv?'checked':''}> Inventario por piezas: botella cerrada o producto (sale del menú en 0)</label>
+  <div class="grid"><div>${F('stock','Existencias (piezas)','number','inputmode="numeric" min="0" step="1"')}</div><div>${F('min','Avisar cuando queden','number','inputmode="numeric" min="0" step="1"')}</div></div>
+  <label class="chk"><input type="checkbox" id="f_barra" ${p.barra?'checked':''}> Se sirve de botella de degustación (descuenta ml por copa)</label>
+  <div class="grid"><div>${F('ml','ml en la botella abierta (vacío = sin capturar)','number','inputmode="decimal" min="0" step="1"')}</div><div>${F('cap','Capacidad de la botella (ml)','number','inputmode="numeric" min="0" step="1"')}</div></div>
+  <details ${p.tipo||p.grados?'open':''} style="margin-top:12px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500">Datos de destilado</summary>
+  <div class="grid">${[['tipo','Tipo (mezcal, sotol…)'],['planta','Planta o agave'],['grados','Grados %'],['region','Región'],['productor','Productor o maestro'],['marca','Marca'],['clave','Clave']].map(([k,l])=>'<div>'+F(k,l,k==='grados'||k==='clave'?'number':'text',k==='grados'?'inputmode="decimal" step="0.1"':'')+'</div>').join('')}</div></details>
+  <div class="row" style="margin-top:18px">${n?'':'<button class="btn d" data-act="borrarProd" data-id="'+p.id+'">Eliminar</button>'}<span class="grow"></span><button class="btn p" id="fOk">Guardar</button></div>`);
+  $('fOk').onclick=()=>{
+    const g=k=>$('f_'+k).value.trim();
+    if(!g('nombre')||!g('cat')){toast('Escribe nombre y categoría');return}
+    if($('f_inv').checked&&$('f_barra').checked){toast('Elige solo un tipo de inventario: piezas o botella de degustación');return}
+    const o=n?{id:'p'+uid()}:prod(p.id);
+    Object.assign(o,{nombre:g('nombre'),cat:g('cat'),precio:r2(num(g('precio'))),porcion:g('porcion'),desc:$('f_desc').value.trim(),menu:$('f_menu').checked,tienda:$('f_tienda').checked,inv:$('f_inv').checked,stock:Math.max(0,Math.round(num(g('stock')))),min:Math.max(0,Math.round(num(g('min')))),barra:$('f_barra').checked,unidad:$('f_unidad').value,sub:g('sub'),minPed:g('minPed')?num(g('minPed')):null,ml:g('ml')===''?null:Math.max(0,r2(num(g('ml')))),cap:Math.max(0,Math.round(num(g('cap'))))||750,tipo:g('tipo'),planta:g('planta'),grados:g('grados')?num(g('grados')):null,region:g('region'),productor:g('productor'),marca:g('marca'),clave:g('clave')});
+    ['porcion','desc','tipo','planta','region','productor','marca','clave','unidad','sub'].forEach(k=>{if(!o[k])delete o[k]});if(!o.minPed)delete o.minPed;if(o.grados===null)delete o.grados;
+    if(n)S.productos.push(o);
+    if(!S.cats.includes(o.cat)){S.cats.push(o.cat);syncCfg()}
+    save();syncProd(o);closeModal();render();toast('Guardado');
+  };
+}
+
+/* ---------- INVENTARIO ---------- */
+function vInventario(){
+  const seg=V.inv||'barra';
+  let h=`<h2>Inventario</h2><div class="seg" style="margin-bottom:12px"><button data-act="invSeg" data-k="barra" class="${seg==='barra'?'on':''}">Botellas de degustación</button><button data-act="invSeg" data-k="tienda" class="${seg==='tienda'?'on':''}">Tienda</button></div>`;
+  return h+(seg==='barra'?vBarra():vTienda());
+}
+function vBarra(){
+  const q=V.q.toLowerCase();
+  const all=S.productos.filter(p=>p.barra);
+  const sinCap=all.filter(p=>!tracked(p)).length;
+  const lista=all.filter(p=>!q||[p.nombre,p.marca,p.productor,p.planta,p.region,p.clave].join(' ').toLowerCase().includes(q)).sort((a,b)=>(+a.clave||9999)-(+b.clave||9999));
+  const bajos=all.filter(p=>tracked(p)&&cupo(p)<=3);
+  let h=`<p class="mute" style="margin-top:0">Botellas abiertas para servir copas. Cada copa descuenta sus ml (1.5 oz = ${mlCopa({porcion:'1.5 oz'})} ml, 2 oz = ${mlCopa({porcion:'2 oz'})} ml). Si ya no alcanza para una copa, sale del menú hasta que registres una botella nueva.</p>`;
+  if(sinCap)h+=`<div class="card" style="margin-bottom:12px"><b>${sinCap} botellas sin capturar.</b> <span class="mute">Siguen en el menú sin descontar. Toca “Botella nueva” si está llena, o “Ajustar” para poner cuánto le queda.</span></div>`;
+  if(bajos.length)h+=`<div class="card" style="border-color:var(--maiz);margin-bottom:12px"><b>Por acabarse o vacías:</b> ${bajos.map(p=>esc(p.nombre)+' ('+cupo(p)+')').join(', ')}</div>`;
+  h+=`<input type="search" id="q" placeholder="Buscar botella por nombre, número o productor" value="${esc(V.q)}" autocomplete="off" style="margin-bottom:10px">`;
+  h+=`<div class="list">${lista.map(p=>{const t=tracked(p),pc=t?Math.min(100,Math.round(p.ml/(p.cap||750)*100)):0,cp=cupo(p);
+    return `<div class="li" style="flex-wrap:wrap"><div class="n" style="flex-basis:60%">${p.clave?`<span class="tag">#${esc(p.clave)}</span> `:''}<b>${esc(p.nombre)}</b><small>${esc([p.tipo,p.planta&&p.planta!==p.nombre?p.planta:'',p.grados?p.grados+'%':'',p.region,p.productor,p.marca].filter(Boolean).join(' · '))}</small>
+    ${t?`<div style="height:8px;background:var(--soft);border-radius:99px;margin-top:6px;overflow:hidden"><div style="height:100%;width:${pc}%;background:${cp<=3?'var(--bad)':'var(--vino)'}"></div></div><small>${Math.round(p.ml)} de ${p.cap||750} ml · ${cp} ${cp===1?'copa':'copas'} de ${ozDe(p)} oz${cp===0?' · <span class="tag r">vacía, fuera del menú</span>':''}</small>`:`<small><span class="tag w">sin capturar</span></small>`}</div>
+    <div class="row"><button class="btn s p" data-act="botNueva" data-id="${p.id}">Botella nueva</button><button class="btn s" data-act="botAjuste" data-id="${p.id}">Ajustar</button></div></div>`}).join('')||'<div class="empty">Sin resultados.</div>'}</div>`;
+  h+=`<p class="note">Para que un producto se sirva de botella, en Catálogo → Editar marca “Se sirve de botella de degustación”. El Menú degustación no descuenta: corrige con “Ajustar”.</p>`;
+  post=()=>{const qi=$('q');if(qi)qi.oninput=()=>{V.q=qi.value;const pos=qi.selectionStart;render();const n=$('q');n.focus();n.setSelectionRange(pos,pos)}};
+  return h;
+}
+function vTienda(){
+  const inv=S.productos.filter(p=>p.inv);
+  let h=`<p class="mute" style="margin-top:0">Botellas cerradas y productos que se venden por pieza. En 0 salen solos del menú; vuelven al registrar una entrada.</p>`;
+  const bajos=inv.filter(p=>p.stock<=p.min);
+  if(bajos.length)h+=`<div class="card" style="border-color:var(--maiz);margin-bottom:12px"><b>Por acabarse o agotados:</b> ${bajos.map(p=>esc(p.nombre)+' ('+p.stock+')').join(', ')}</div>`;
+  if(!inv.length)h+=`<div class="empty">Todavía no hay botellas cerradas ni productos. Agrégalos aquí o en Catálogo.</div>`;
+  else h+=`<div class="list">${inv.map(p=>`<div class="li"><div class="n">${esc(p.nombre)}<small>${esc(p.cat)} · ${money0(p.precio)}${!p.menu?' · oculto a mano':''}</small></div>${p.stock===0?'<span class="tag r">agotado</span>':p.stock<=p.min?'<span class="tag w">bajo</span>':''}<b style="min-width:32px;text-align:right">${p.stock}</b><button class="btn s p" data-act="entrada" data-id="${p.id}">Entrada</button><button class="btn s" data-act="ajuste" data-id="${p.id}">Ajustar</button></div>`).join('')}</div>`;
+  h+=`<div class="row" style="margin-top:12px"><button class="btn" data-act="nuevoBot">+ Botella cerrada</button><button class="btn" data-act="nuevoPr">+ Producto de tienda</button></div>`;
+  return h;
+}
+function movBarra(id,modo){const p=prod(id);const t=tracked(p);
+  if(modo==='n')openModal(`<h3 style="margin-top:0">Botella nueva de ${esc(p.nombre)}</h3><p class="mute">${t?`A la botella actual le quedan ${Math.round(p.ml)} ml; se reemplaza por una llena.`:'Se registra una botella llena.'}</p><label class="f" for="mv">Capacidad de la botella (ml)</label><input type="number" id="mv" inputmode="numeric" value="${p.cap||750}"><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn p" id="mvOk">Registrar</button></div>`);
+  else openModal(`<h3 style="margin-top:0">Ajustar ${esc(p.nombre)}</h3><p class="mute">${t?`Ahora: ${Math.round(p.ml)} ml.`:'Sin capturar.'} Escribe los ml que le quedan a la botella abierta (una copa de ${ozDe(p)} oz son ${mlCopa(p)} ml).</p><label class="f" for="mv">ml en la botella</label><input type="number" id="mv" inputmode="decimal" min="0" value="${t?Math.round(p.ml):''}"><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn p" id="mvOk">Guardar</button></div>`);
+  setTimeout(()=>{const m=$('mv');m&&m.focus()},50);
+  $('mvOk').onclick=()=>{const v=Math.max(0,r2(num($('mv').value)));const antes=cupo(p);const prev=t?p.ml:0;
+    if(modo==='n'){p.cap=Math.round(v)||750;p.ml=p.cap}else p.ml=v;
+    addMov({t:Date.now(),pid:p.id,ml:r2(p.ml-prev),motivo:modo==='n'?'Botella nueva':'Ajuste'});save();syncProd(p);closeModal();render();
+    if(antes===0&&cupo(p)>0&&p.menu)toast(p.nombre+' regresó al menú');else toast('Guardado')}}
+function movInv(id,modo){const p=prod(id);openModal(`<h3 style="margin-top:0">${modo==='e'?'Entrada de':'Ajustar'} ${esc(p.nombre)}</h3><p class="mute">Existencias actuales: ${p.stock}</p><label class="f" for="mv">${modo==='e'?'Piezas que entran':'Existencias reales contadas'}</label><input type="number" id="mv" inputmode="numeric" min="0" step="1"><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn p" id="mvOk">Guardar</button></div>`);
+  setTimeout(()=>{const m=$('mv');m&&m.focus()},50);
+  $('mvOk').onclick=()=>{const v=Math.max(0,Math.round(num($('mv').value)));const antes=p.stock;p.stock=modo==='e'?p.stock+v:v;addMov({t:Date.now(),pid:p.id,d:p.stock-antes,motivo:modo==='e'?'Entrada':'Ajuste'});save();syncProd(p);closeModal();render();if(antes===0&&p.stock>0&&p.menu)toast(p.nombre+' regresó al menú')}}
+
+/* ---------- CORTE ---------- */
+function resumen(ventas,fondo){
+  const z=()=>({efectivo:0,tarjeta:0,transferencia:0});
+  const R={consumo:z(),tienda:z(),envio:z(),propinas:z(),cuentas:0,mostrador:0,pedidos:0,anticipos:0,prods:{},fondo:r2(fondo)};
+  ventas.forEach(v=>{v.tipo==='mostrador'?R.mostrador++:v.tipo==='pedido'?R.pedidos++:v.tipo==='anticipo'?R.anticipos++:R.cuentas++;
+    v.partes.forEach(p=>{const base=p.consumo+p.tienda+(p.envio||0)||1;MET.forEach(m=>{const a=p.pagos[m]||0;R.consumo[m]+=a*p.consumo/base;R.tienda[m]+=a*p.tienda/base;R.envio[m]+=a*(p.envio||0)/base});if(p.propina)R.propinas[p.propMet]+=p.propina});
+    v.lineas.forEach(l=>{const k=l.nombre;R.prods[k]=R.prods[k]||{q:0,imp:0,tienda:l.tienda,u:l.u};R.prods[k].q=r2(R.prods[k].q+l.qty);R.prods[k].imp+=l.qty*l.precio})});
+  ['consumo','tienda','envio','propinas'].forEach(g=>{MET.forEach(m=>R[g][m]=r2(R[g][m]));R[g].total=r2(MET.reduce((a,m)=>a+R[g][m],0))});
+  R.ventas=r2(R.consumo.total+R.tienda.total+R.envio.total);R.conProp=r2(R.ventas+R.propinas.total);
+  R.efectivoCaja=r2(R.fondo+R.consumo.efectivo+R.tienda.efectivo+R.envio.efectivo+R.propinas.efectivo);
+  return R;
+}
+function vCorte(){
+  const pend=S.ventas.filter(v=>!v.corte);const R=resumen(pend,S.fondo);
+  let h=`<h2>Corte del día</h2>`;
+  h+=`<label class="f" for="fondo">Fondo de caja al abrir</label><input type="number" id="fondo" inputmode="decimal" data-in="fondo" value="${S.fondo||''}" placeholder="0" style="max-width:200px">`;
+  h+=`<div class="kpi"><div><span>Ventas</span><b>${money(R.ventas)}</b></div><div><span>Propinas</span><b>${money(R.propinas.total)}</b></div><div class="hl"><span>Efectivo que debe haber en caja</span><b>${money(R.efectivoCaja)}</b></div><div><span>Cuentas · mostrador · pedidos</span><b>${R.cuentas} · ${R.mostrador} · ${R.pedidos}</b></div></div>`;
+  const tb=(t,g)=>`<h3>${t}</h3><table><tbody>${MET.map(m=>`<tr><td>${METN[m]}</td><td class="r">${money(R[g][m])}</td></tr>`).join('')}<tr><th>Total ${t.toLowerCase()}</th><th class="r">${money(R[g].total)}</th></tr></tbody></table>`;
+  h+=tb('Consumo','consumo')+tb('Tienda','tienda')+(R.envio.total>0?tb('Envíos','envio'):'')+tb('Propinas','propinas');
+  const pr=Object.entries(R.prods).sort((a,b)=>b[1].q-a[1].q);
+  h+=`<h3>Productos vendidos</h3>${pr.length?`<table><thead><tr><th>Producto</th><th class="r">Cant.</th><th class="r">Importe</th></tr></thead><tbody>${pr.map(([n,o])=>`<tr><td>${esc(n)}</td><td class="r">${o.u?fmtQty({qty:o.q,u:o.u}):fq(o.q)}</td><td class="r">${money(o.imp)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aún no hay ventas en este corte.</div>'}`;
+  const ab=S.cuentas.filter(c=>c.tipo!=='pedido').length;if(ab)h+=`<p class="note" style="color:var(--bad)">Hay ${ab} cuenta(s) abierta(s) que no entran en el corte hasta cobrarse. Los anticipos de pedidos sí entran el día que se reciben.</p>`;
+  if(S.cortes.length)h+=`<h3>Cortes anteriores</h3><div class="list">${S.cortes.slice(-10).reverse().map(c=>`<div class="li"><div class="n">${fdt(c.fecha)}<small>${c.R.cuentas+c.R.mostrador} ventas · propinas ${money(c.R.propinas.total)}</small></div><span class="price">${money(c.R.ventas)}</span><button class="btn s" data-act="reimpCorte" data-id="${c.id}">Imprimir</button></div>`).join('')}</div>`;
+  post=()=>{$('bar').innerHTML=`<div class="bar"><div class="in"><button class="btn grow" data-act="impCorte">Imprimir corte</button><button class="btn p grow" data-act="cerrarCorte" ${pend.length?'':'disabled'}>Cerrar corte</button></div></div>`};
+  return h;
+}
+function corteHTML(R,fecha){
+  const g=(t,k)=>`<div class="b">${t}</div>${MET.map(m=>`<div class="r"><span> ${METN[m]}</span><span>${money(R[k][m])}</span></div>`).join('')}<div class="r b"><span> Total ${t.toLowerCase()}</span><span>${money(R[k].total)}</span></div><div class="hr"></div>`;
+  let h=tkHead()+`<div class="c b">CORTE DEL DÍA</div><div class="c">${fdt(fecha)}</div><div class="r"><span>Cuentas: ${R.cuentas}</span><span>Mostrador: ${R.mostrador}</span></div>${R.pedidos||R.anticipos?`<div class="r"><span>Pedidos: ${R.pedidos||0}</span><span>Anticipos: ${R.anticipos||0}</span></div>`:''}<div class="hr"></div>`;
+  h+=g('CONSUMO','consumo')+g('TIENDA','tienda')+(R.envio&&R.envio.total>0?g('ENVÍOS','envio'):'')+g('PROPINAS','propinas');
+  h+=`<div class="r b"><span>TOTAL VENTAS</span><span>${money(R.ventas)}</span></div><div class="r b"><span>TOTAL CON PROPINAS</span><span>${money(R.conProp)}</span></div><div class="hr"></div>`;
+  h+=`<div class="r"><span>Fondo de caja</span><span>${money(R.fondo)}</span></div><div class="r b"><span>EFECTIVO EN CAJA</span><span>${money(R.efectivoCaja)}</span></div><div class="sm">(fondo + ventas y propinas en efectivo)</div><div class="hr"></div>`;
+  const pr=Object.entries(R.prods).sort((a,b)=>b[1].q-a[1].q);
+  if(pr.length)h+=`<div class="b">PRODUCTOS VENDIDOS</div>${pr.map(([n,o])=>`<div class="r"><span>${o.u?fmtQty({qty:o.q,u:o.u}):fq(o.q)} ${esc(n)}</span><span>${money(o.imp)}</span></div>`).join('')}<div class="hr"></div>`;
+  return `<div class="tk">${h}</div>`;
+}
+
+/* ---------- AJUSTES ---------- */
+function vAjustes(){
+  const c=S.cfg;const F=(k,l,t='text',x='')=>`<label class="f" for="c_${k}">${l}</label><input type="${t}" id="c_${k}" data-in="cfg" data-k="${k}" value="${esc(c[k])}" ${x}>`;
+  return `<h2>Ajustes</h2>
+  <div class="card"><h3 style="margin-top:0">Ticket</h3>
+  ${F('negocio','Nombre del negocio')}
+  <label class="f" for="c_leyenda">Leyenda de pago</label><textarea id="c_leyenda" data-in="cfg" data-k="leyenda">${esc(c.leyenda)}</textarea>
+  ${F('clabe','CLABE')}<label class="f" for="c_leyendaPed">Leyenda de pago para pedidos (ticket y WhatsApp)</label><textarea id="c_leyendaPed" data-in="cfg" data-k="leyendaPed">${esc(c.leyendaPed||'')}</textarea>${F('mensaje','Mensaje final')}
+  <div class="grid"><div>${F('propina','Propina sugerida %','number','inputmode="decimal" min="0" max="100"')}</div><div>${F('envio','Tarifa de envío a domicilio $','number','inputmode="decimal" min="0"')}</div>
+  <div><label class="f" for="c_ancho">Ancho de impresión</label><select id="c_ancho" data-in="cfg" data-k="ancho">${['46mm','48mm','50mm','54mm','58mm'].map(w=>`<option ${c.ancho===w?'selected':''}>${w}</option>`).join('')}</select></div>
+  <div><label class="f" for="c_letra">Tamaño de letra</label><select id="c_letra" data-in="cfg" data-k="letra">${[10,11,12,13,14].map(w=>`<option value="${w}" ${+c.letra===w?'selected':''}>${w} px</option>`).join('')}</select></div></div>
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="tkPrueba">Imprimir ticket de prueba</button><button class="btn" data-act="verPrueba">Ver vista previa</button></div></div>
+  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Respaldo</h3><p class="mute">Todo se guarda en este navegador y en este dispositivo. Descarga un respaldo seguido; si borras los datos del navegador, se pierde lo que no esté respaldado.</p>
+  <div class="row"><button class="btn p" data-act="respaldo">Descargar respaldo</button><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Restaurar respaldo<input type="file" id="rest" accept=".json,application/json" style="display:none"></label></div>
+  <div class="row" style="margin-top:12px"><button class="btn d" data-act="borrarTodo">Borrar todo y empezar de cero</button></div></div>
+  <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Base de datos (Supabase)</h3>${dbCard()}</div>
+  <p class="note">${S.productos.length} productos · ${S.ventas.length} ventas guardadas · ${S.cortes.length} cortes</p>`;
+}
+function dbCard(){
+  if(enFrame)return `<p class="mute" style="margin:0">Desde la vista de Claude no se puede conectar a Supabase. Abre el archivo .html en el navegador del dispositivo para iniciar sesión.</p>`;
+  const n=(S.queue||[]).length;
+  if(sbOn())return `<p style="margin:0 0 8px">Sesión iniciada como <b>${esc(SBc.ses.email||'')}</b>. ${sbEstado==='err'?`<span style="color:var(--bad)">Sin conexión: ${esc(sbMsg)}</span>`:'Todo se guarda en Supabase y se sincroniza solo cada 20 segundos.'}</p><p class="mute" style="margin:0 0 10px">${n?n+' cambios pendientes de subir. Se suben solos al volver la conexión.':'Sin cambios pendientes.'}</p><div class="row"><button class="btn p" data-act="sbSync">Sincronizar ahora</button><button class="btn d" data-act="sbSalir">Cerrar sesión</button></div>`;
+  return `<p class="mute" style="margin:0 0 6px">Inicia sesión con el usuario que creaste en Supabase (Authentication → Users). Mientras no haya conexión, la app sigue funcionando y sube los cambios después.</p>
+  <label class="f" for="sb_email">Correo</label><input type="text" id="sb_email" inputmode="email" autocomplete="username" value="${esc((SBc.ses&&SBc.ses.email)||'')}">
+  <label class="f" for="sb_pw">Contraseña</label><input type="password" id="sb_pw" autocomplete="current-password" style="width:100%;min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)">
+  <details style="margin-top:10px"><summary style="cursor:pointer;min-height:36px">Proyecto</summary><label class="f" for="sb_url">URL</label><input type="text" id="sb_url" value="${esc(SBc.url)}"><label class="f" for="sb_key">Clave pública</label><input type="text" id="sb_key" value="${esc(SBc.key)}"></details>
+  <div class="row" style="margin-top:12px"><button class="btn p" data-act="sbEntrar">Iniciar sesión</button></div>${sbMsg?`<p style="color:var(--bad)">${esc(sbMsg)}</p>`:''}`;
+}
+function respaldo(){
+  const txt=JSON.stringify(S);const d=new Date();const name=`respaldo-egh-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  if(window.self!==window.top){openModal(`<h3 style="margin-top:0">Respaldo</h3><p class="mute">Si no se descargó, copia este texto y guárdalo en un archivo .json.</p><textarea id="rtxt" style="min-height:160px" readonly>${esc(txt)}</textarea><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-act="cerrarModal">Cerrar</button><button class="btn p" id="rc">Copiar</button></div>`);$('rc').onclick=()=>{navigator.clipboard.writeText(txt).then(()=>toast('Copiado'),()=>{$('rtxt').select();toast('Selecciona y copia el texto')})}}
+}
+
+
+/* ---------- Supabase ---------- */
+const SBKEY='egh_supabase_v1';
+const SB_DEF={url:'https://cedpvmocbbmcbiuxwjtw.supabase.co',key:'sb_publishable_dMx8JOsrjtBUVZV8M1Mgww_E3Cj-f5s'};
+let SBc=(()=>{try{return {...SB_DEF,...JSON.parse(localStorage.getItem(SBKEY)||'{}')}}catch(e){return {...SB_DEF}}})();
+const enFrame=window.self!==window.top;
+let sbEstado='off',sbMsg='';
+function sbGuardar(){try{localStorage.setItem(SBKEY,JSON.stringify(SBc))}catch(e){}}
+const sbOn=()=>!!(SBc.url&&SBc.key&&SBc.ses&&SBc.ses.refresh_token);
+async function sbAuth(body,grant){
+  const r=await fetch(`${SBc.url}/auth/v1/token?grant_type=${grant}`,{method:'POST',headers:{apikey:SBc.key,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error_description||j.msg||j.message||('Error '+r.status));
+  SBc.ses={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,email:(j.user&&j.user.email)||(SBc.ses&&SBc.ses.email)};sbGuardar();
+}
+async function sbLogin(email,pw){await sbAuth({email,password:pw},'password')}
+async function sbToken(){if(SBc.ses.expires_at-Date.now()<60000)await sbAuth({refresh_token:SBc.ses.refresh_token},'refresh_token');return SBc.ses.access_token}
+async function sbApi(path,opt={},retry=true){
+  const tok=await sbToken();
+  const r=await fetch(`${SBc.url}/rest/v1/${path}`,{method:opt.method||'GET',headers:{apikey:SBc.key,Authorization:'Bearer '+tok,'Content-Type':'application/json',...(opt.prefer?{Prefer:opt.prefer}:{})},body:opt.body?JSON.stringify(opt.body):undefined});
+  if(r.status===401&&retry){SBc.ses.expires_at=0;return sbApi(path,opt,false)}
+  if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||('Error '+r.status))}
+  return r.status===204?null:r.json().catch(()=>null);
+}
+const iso=t=>t?new Date(t).toISOString():null;
+const ms=t=>t?Date.parse(t):null;
+function prodRow(p){return {id:p.id,categoria:p.cat,nombre:p.nombre,precio:r2(p.precio),en_menu:!!p.menu,porcion:p.porcion||null,descripcion:p.desc||null,tipo:p.tipo||null,planta:p.planta||null,grados:p.grados??null,region:p.region||null,productor:p.productor||null,marca:p.marca||null,clave:p.clave!=null&&p.clave!==''?String(p.clave):null,tienda:!!p.tienda,inv_piezas:!!p.inv,existencias:p.stock|0,minimo:p.min|0,barra:!!p.barra,ml:(p.ml===null||p.ml===undefined||p.ml==='')?null:r2(p.ml),capacidad:p.cap||750,unidad:p.unidad||null,subcategoria:p.sub||null,minimo_pedido:p.minPed??null,orden:Math.max(0,S.productos.indexOf(p)),updated_at:new Date().toISOString()}}
+function rowProd(r){const p={id:r.id,cat:r.categoria,nombre:r.nombre,precio:+r.precio,menu:r.en_menu,tienda:r.tienda,inv:r.inv_piezas,stock:r.existencias|0,min:r.minimo|0,barra:r.barra,ml:r.ml===null?null:+r.ml,cap:r.capacidad||750};if(r.unidad)p.unidad=r.unidad;if(r.subcategoria)p.sub=r.subcategoria;if(r.minimo_pedido!==null&&r.minimo_pedido!==undefined)p.minPed=+r.minimo_pedido;
+  [['porcion','porcion'],['desc','descripcion'],['tipo','tipo'],['planta','planta'],['region','region'],['productor','productor'],['marca','marca'],['clave','clave']].forEach(([a,b])=>{if(r[b]!==null&&r[b]!=='')p[a]=r[b]});if(r.grados!==null)p.grados=+r.grados;return p}
+function cuentaRow(c){return {id:c.id,folio:c.folio,nombre:c.nombre,tipo:c.tipo,abierta:iso(c.abierta),items:c.items,pedido:c.pedido||null,updated_at:new Date().toISOString()}}
+function ventaRow(v){return {id:v.id,folio:v.folio,nombre:v.nombre,tipo:v.tipo,abierta:iso(v.abierta),cerrada:iso(v.cerrada),consumo:v.consumo,tienda:v.tienda,total:v.total,propinas:r2(v.partes.reduce((a,p)=>a+(p.propina||0),0)),lineas:v.lineas,partes:v.partes,corte_id:v.corte||null,pedido:v.pedido||null}}
+function rowVenta(r){return {id:r.id,folio:r.folio,nombre:r.nombre,tipo:r.tipo,abierta:ms(r.abierta),cerrada:ms(r.cerrada),consumo:+r.consumo,tienda:+r.tienda,total:+r.total,lineas:r.lineas,partes:r.partes,corte:r.corte_id,pedido:r.pedido||null}}
+function encolar(op){S.queue=S.queue||[];if(op.k)S.queue=S.queue.filter(o=>o.k!==op.k);S.queue.push(op);save();sbFlushSoon()}
+function up(t,row,k){encolar({m:'up',t,row,k:k||(t+':'+row.id)})}
+const syncProd=p=>p&&up('productos',prodRow(p));
+const syncCuenta=c=>c&&up('cuentas_abiertas',cuentaRow(c));
+const delRow=(t,id)=>encolar({m:'del',t,id,k:t+':'+id});
+const syncCfg=()=>up('config',{id:1,datos:{cfg:S.cfg,cats:S.cats,fondo:S.fondo,folio:S.folio},updated_at:new Date().toISOString()});
+function syncVenta(v){up('ventas',ventaRow(v));v.lineas.forEach((l,i)=>up('venta_lineas',{id:v.id+'-'+i,venta_id:v.id,producto_id:l.pid||null,nombre:l.nombre,precio:l.precio,cantidad:l.qty,tienda:!!l.tienda}))}
+function addMov(o){const m={id:uid(),...o};addMov(m);up('movimientos',{id:m.id,fecha:iso(m.t),producto_id:m.pid,piezas:m.d??null,ml:m.ml??null,motivo:m.motivo})}
+let sbT,sbBusy=false;
+function sbFlushSoon(){clearTimeout(sbT);sbT=setTimeout(sbFlush,600)}
+async function sbFlush(){
+  if(!sbOn()||enFrame||sbBusy)return;sbBusy=true;
+  try{while(S.queue&&S.queue.length){const o=S.queue[0];
+      if(o.m==='up'){const pre=o.t==='ventas'?'':'';await sbApi(`${o.t}?on_conflict=id`,{method:'POST',body:[o.row],prefer:'resolution=merge-duplicates,return=minimal'})}
+      else if(o.m==='del')await sbApi(`${o.t}?id=eq.${encodeURIComponent(o.id)}`,{method:'DELETE',prefer:'return=minimal'});
+      S.queue.shift();save()}
+    sbEstado='ok';sbMsg='';
+  }catch(e){sbEstado='err';sbMsg=String(e.message||e)}
+  sbBusy=false;pintaEstado();
+}
+async function sbPull(){
+  if(!sbOn()||enFrame)return false;
+  await sbFlush();if(S.queue&&S.queue.length)return false;
+  try{
+    const [pr,cu,cf,ve,co]=await Promise.all([sbApi('productos?select=*&order=orden.asc,nombre.asc'),sbApi('cuentas_abiertas?select=*&order=abierta.asc'),sbApi('config?select=*&id=eq.1'),sbApi('ventas?select=*&corte_id=is.null&order=cerrada.asc'),sbApi('cortes?select=*&order=fecha.desc&limit=30')]);
+    const mf=await sbApi('ventas?select=folio&order=folio.desc&limit=1');
+    if(pr.length)S.productos=pr.map(rowProd);
+    S.cuentas=cu.map(r=>{const c={id:r.id,folio:r.folio,nombre:r.nombre,tipo:r.tipo,abierta:ms(r.abierta),items:r.items||[]};if(r.pedido)c.pedido=r.pedido;return c});
+    if(cf[0]&&cf[0].datos){const d=cf[0].datos;if(d.cfg)S.cfg={...defCfg,...d.cfg};if(d.cats)S.cats=d.cats;S.fondo=+d.fondo||0;S.folio=Math.max(S.folio,+d.folio||0)}
+    S.folio=Math.max(S.folio,mf[0]?mf[0].folio:0,...S.cuentas.map(c=>c.folio));
+    const viejas=S.ventas.filter(v=>v.corte);S.ventas=viejas.concat(ve.map(rowVenta));
+    S.cortes=co.reverse().map(r=>({id:r.id,fecha:ms(r.fecha),R:r.resumen}));
+    S.cats=[...new Set([...S.cats,...S.productos.map(p=>p.cat)])];
+    if(!pr.length&&S.productos.length)S.productos.forEach(syncProd);
+    save();sbEstado='ok';sbMsg='';pintaEstado();return true;
+  }catch(e){sbEstado='err';sbMsg=String(e.message||e);pintaEstado();return false}
+}
+function pintaEstado(){const el=$('sbst');if(!el)return;const n=(S.queue||[]).length;
+  if(!sbOn()||enFrame){el.textContent='Solo en este dispositivo';el.style.opacity=.7;return}
+  el.style.opacity=1;el.textContent=sbEstado==='err'?`● Sin conexión${n?` · ${n} pendientes`:''}`:n?`● Guardando ${n}…`:'● En línea';el.style.color=sbEstado==='err'?'#ffb4a9':'#c8f0d4'}
+
+/* ---------- eventos ---------- */
+const A={
+  tab:d=>{V.tab=d.k;V.cid=null;V.add=false;V.q='';V.cat='Todas';render();scrollTo(0,0)},
+  nueva:()=>nuevaCuenta('mesa'),mostrador:()=>nuevaCuenta('mostrador'),
+  nuevoPedido:()=>formPedido(null),editPedido:()=>formPedido(S.cuentas.find(x=>x.id===V.cid)),
+  anticipo:()=>formAnticipo(S.cuentas.find(x=>x.id===V.cid)),
+  editItem:d=>{const c=S.cuentas.find(x=>x.id===V.cid);const it=c.items[+d.i];if(!it)return;const p=prod(it.pid);const orig=it.orig!==undefined?it.orig:(p?p.precio:it.precio);
+    openModal(`<h3 style="margin-top:0">Editar partida</h3><p style="margin:0 0 4px"><b>${esc(it.nombre)}</b></p><p class="mute" style="margin:0">Precio de catálogo: ${money(orig)}${it.u?' '+(it.u==='persona'?'por persona':UN[it.u][1]):''}. El cambio solo aplica a esta ${c.pedido?'pedido':'cuenta'}.</p>
+    <div class="grid"><div><label class="f" for="ei_p">Precio unitario</label><input type="number" id="ei_p" inputmode="decimal" min="0" step="0.01" value="${it.precio}"></div><div><label class="f" for="ei_q">Cantidad${it.u?' ('+UN[it.u][0]+')':''}</label><input type="number" id="ei_q" inputmode="decimal" min="0" step="${it.u?pasoU(it.u):1}" value="${it.qty}"></div></div>
+    <p class="mute" id="ei_t" style="margin:8px 0 0"></p>
+    <div class="row" style="margin-top:16px">${it.precio!==orig?'<button class="btn" id="ei_r">Volver al precio de catálogo</button>':''}<span class="grow"></span><button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn p" id="ei_ok">Guardar</button></div>`);
+    const tot=()=>{$('ei_t').textContent='Importe: '+money(num($('ei_p').value)*num($('ei_q').value))};tot();$('ei_p').oninput=tot;$('ei_q').oninput=tot;
+    if($('ei_r'))$('ei_r').onclick=()=>{$('ei_p').value=orig;tot()};
+    $('ei_ok').onclick=()=>{const pr=r2(num($('ei_p').value)),q=r2(num($('ei_q').value));if(pr<0||q<=0){toast('Revisa precio y cantidad');return}
+      if(p&&cantEnCuentas(p.id)-it.qty+q>cupo(p)){toast('No hay existencias suficientes');return}
+      it.precio=pr;it.qty=q;if(pr!==orig)it.orig=orig;else delete it.orig;save();syncCuenta(c);closeModal();render();toast('Partida actualizada')}},
+  waSin:()=>{const c=S.cuentas.find(x=>x.id===V.cid);toast(!c.items.length?'Agrega productos al pedido primero':'Falta el teléfono del cliente: toca “Editar datos”')},
+  abrir:d=>{V.cid=d.id;V.add=false;render();scrollTo(0,0)},
+  volver:()=>{V.cid=null;V.add=false;render()},
+  agregar:()=>{const c=S.cuentas.find(x=>x.id===V.cid);V.add=true;V.q='';V.cat=c&&c.tipo==='pedido'&&S.cats.includes('Navidad 2026')?'Navidad 2026':'Todas';render();scrollTo(0,0)},
+  listo:()=>{V.add=false;render();scrollTo(0,0)},
+  fcat:d=>{V.cat=d.k;render()},
+  add:d=>{const c=S.cuentas.find(x=>x.id===V.cid);addItem(c,d.id);render()},
+  mas:d=>{const c=S.cuentas.find(x=>x.id===V.cid);const it=c.items[d.i];const p=prod(it.pid);if(p&&cantEnCuentas(p.id)>=cupo(p)){toast('No hay más existencias');return}it.qty=r2(it.qty+pasoU(it.u));save();syncCuenta(c);render()},
+  menos:d=>{const c=S.cuentas.find(x=>x.id===V.cid);const it=c.items[d.i];const p=prod(it.pid);const mn=(p&&p.minPed)||pasoU(it.u);const nq=r2(it.qty-pasoU(it.u));if(nq<mn-0.001){c.items.splice(d.i,1);if(mn>pasoU(it.u))toast('Se quitó: el mínimo es '+fmtQty({qty:mn,u:it.u}))}else it.qty=nq;save();syncCuenta(c);render()},
+  renombrar:()=>{const c=S.cuentas.find(x=>x.id===V.cid);openModal(`<h3 style="margin-top:0">Renombrar cuenta</h3><input type="text" id="rn" value="${esc(c.nombre)}"><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn" data-act="cerrarModal">Cancelar</button><button class="btn p" id="rnOk">Guardar</button></div>`);$('rnOk').onclick=()=>{const v=$('rn').value.trim();if(v){c.nombre=v;save();syncCuenta(c)}closeModal();render()}},
+  cancelarCuenta:async()=>{const c=S.cuentas.find(x=>x.id===V.cid);if(await ask(c.pedido?`¿Cancelar el pedido de ${c.pedido.cliente}?${anticipado(c)>0?` Los anticipos (${money(anticipado(c))}) quedan registrados en el corte; si los devuelves, hazlo por fuera.`:''}`:`¿Cancelar la cuenta “${c.nombre}”? Se borra sin registrar venta.`,c.pedido?'Cancelar pedido':'Cancelar cuenta',true)){S.cuentas=S.cuentas.filter(x=>x.id!==c.id);save();delRow('cuentas_abiertas',c.id);V.cid=null;render()}},
+  precuenta:()=>{const c=S.cuentas.find(x=>x.id===V.cid);imprimir(ticketHTML({folio:c.folio,nombre:c.nombre,fecha:Date.now(),lineas:lineasDe(c)}))},
+  cobrar:()=>{abrirCobro(S.cuentas.find(x=>x.id===V.cid))},
+  kmodo:d=>{K.modo=d.k;K.partes=[];K.n=Math.max(2,K.n);renderCobro()},
+  kn:d=>{K.n=Math.min(20,Math.max(2,K.n+ +d.d));K.partes=[];renderCobro()},
+  asig:d=>{K.asig[d.key]=+d.p;K.partes=[];renderCobro()},
+  kmet:d=>{const p=pk(+d.k);p.metodo=d.m;if(d.m!=='mixto')p.propMet=d.m;renderCobro()},
+  ksug:d=>{pk(+d.k).propina=d.v;renderCobro()},
+  tkparte:d=>{const c=S.cuentas.find(x=>x.id===K.cid);const p=partesDe(c)[+d.k];const pd=pk(+d.k);const r=pagoParte(p,pd);imprimir(ticketHTML({folio:c.folio,nombre:c.nombre,fecha:Date.now(),lineas:p.lineas,parte:p.label&&!c.pedido?p:null,pedido:c.pedido||null,pago:r.ok&&(r.prop>0||pd.recibido!=='')?pagoTxt(r,pd):''}))},
+  finCobro:()=>finCobro(),
+  cerrarModal:()=>{closeModal();render()},
+  reimp:d=>{const v=S.ventas.find(x=>x.id===d.id);imprimir(v.partes.map((_,k)=>ticketVenta(v,k)).join(''))},
+  nuevoProd:()=>formProd(null),
+  nuevoBot:()=>{V.cat='Botellas';formProd(null);V.cat='Todas'},
+  nuevoPr:()=>{V.cat='Productos';formProd(null);V.cat='Todas'},
+  editProd:d=>formProd(prod(d.id)),
+  borrarProd:async d=>{const p=prod(d.id);if(await ask(`¿Eliminar “${p.nombre}” del catálogo? Las ventas pasadas se conservan.`,'Eliminar',true)){S.productos=S.productos.filter(x=>x.id!==p.id);save();delRow('productos',p.id);render()}else formProd(p)},
+  entrada:d=>movInv(d.id,'e'),ajuste:d=>movInv(d.id,'a'),
+  invSeg:d=>{V.inv=d.k;V.q='';render()},botNueva:d=>movBarra(d.id,'n'),botAjuste:d=>movBarra(d.id,'a'),
+  impCorte:()=>imprimir(corteHTML(resumen(S.ventas.filter(v=>!v.corte),S.fondo),Date.now())),
+  cerrarCorte:async()=>{if(!await ask('¿Cerrar el corte? Las ventas cobradas quedan guardadas en este corte y el siguiente empieza en cero.','Cerrar corte'))return;
+    const pend=S.ventas.filter(v=>!v.corte);const R=resumen(pend,S.fondo);const id=uid();const fecha=Date.now();pend.forEach(v=>v.corte=id);S.cortes.push({id,fecha,R});S.fondo=0;save();up('cortes',{id,fecha:iso(fecha),fondo:R.fondo,resumen:R});pend.forEach(v=>up('ventas',ventaRow(v)));syncCfg();render();imprimir(corteHTML(R,fecha))},
+  reimpCorte:d=>{const c=S.cortes.find(x=>x.id===d.id);imprimir(corteHTML(c.R,c.fecha))},
+  tkPrueba:()=>imprimir(pruebaTk()),
+  verPrueba:()=>{applyTk();openModal(`<div class="row"><h3 class="grow" style="margin:0">Vista previa</h3><button class="btn s" data-act="cerrarModal">Cerrar</button></div><div class="prev" style="margin-top:12px">${pruebaTk()}</div>`)},
+  respaldo:()=>respaldo(),
+  sbEntrar:async()=>{const e=$('sb_email').value.trim(),pw=$('sb_pw').value;SBc.url=$('sb_url').value.trim().replace(/\/+$/,'');SBc.key=$('sb_key').value.trim();sbGuardar();if(!e||!pw){toast('Escribe correo y contraseña');return}
+    toast('Conectando…');try{await sbLogin(e,pw);sbMsg='';const ok=await sbPull();render();toast(ok?'Conectado. Datos descargados de Supabase.':'Conectado, pero no se pudieron descargar los datos')}catch(err){sbMsg=String(err.message||err);render()}},
+  sbSalir:async()=>{if(!await ask('¿Cerrar sesión? La app seguirá funcionando en este dispositivo y no subirá cambios hasta que vuelvas a entrar.','Cerrar sesión'))return;delete SBc.ses;sbGuardar();sbEstado='off';render();pintaEstado()},
+  sbSync:async()=>{toast('Sincronizando…');const ok=await sbPull();render();toast(ok?'Sincronizado':'No se pudo sincronizar: '+sbMsg)},
+  borrarTodo:async()=>{if(await ask((sbOn()?'¿Borrar los datos de este dispositivo? Lo que está en Supabase no se borra y se vuelve a descargar al sincronizar.':'¿Borrar todas las cuentas, ventas, cortes y cambios al catálogo? No se puede deshacer. Descarga un respaldo antes.'),'Borrar todo',true)){S=fresh();save();render();toast('Datos reiniciados')}},
+};
+function pruebaTk(){const l=[S.productos[2],S.productos[0],S.productos.find(p=>p.cat==='Destilados')].filter(Boolean).map(p=>({nombre:p.nombre,precio:p.precio,qty:1,tienda:false}));return ticketHTML({folio:0,nombre:'Prueba',fecha:Date.now(),lineas:l})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b.dataset,b)}});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(!d.in)return;
+  if(d.in==='mx'){pk(+d.k).mx[d.m]=t.value;live()}
+  else if(d.in==='prop'){pk(+d.k).propina=t.value;live()}
+  else if(d.in==='rec'){pk(+d.k).recibido=t.value;live()}
+  else if(d.in==='fondo'){S.fondo=r2(num(t.value));save();syncCfg();clearTimeout(tt2);tt2=setTimeout(()=>{const p=t.selectionStart;render();const n=$('fondo');n.focus();try{n.setSelectionRange(p,p)}catch(_){}} ,500)}
+  else if(d.in==='cfg'&&t.tagName!=='SELECT'){S.cfg[d.k]=d.k==='propina'||d.k==='envio'?num(t.value):t.value;save();syncCfg()}
+});
+let tt2,tt3;
+function live(){clearTimeout(tt3);tt3=setTimeout(()=>{const a=document.activeElement;const ds=a&&a.dataset?{...a.dataset}:null;const pos=a&&a.selectionStart;renderCobro();if(ds&&ds.in){const sel=`[data-in="${ds.in}"][data-k="${ds.k}"]${ds.m?`[data-m="${ds.m}"]`:''}`;const n=$('mbox').querySelector(sel);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}}},450)}
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+  if(d.in==='menu'){const p=prod(d.id);p.menu=t.checked;save();syncProd(p);render();toast(p.nombre+(t.checked?' visible en el menú':' oculto del menú'))}
+  else if(d.in==='propMet'){pk(+d.k).propMet=t.value;renderCobro()}
+  else if(d.in==='cfg'&&t.tagName==='SELECT'){S.cfg[d.k]=d.k==='letra'?+t.value:t.value;save();syncCfg();applyTk()}
+  else if(t.id==='rest'&&t.files[0]){const fr=new FileReader();fr.onload=async()=>{try{const o=JSON.parse(fr.result);if(!o||o.v!==1||!Array.isArray(o.productos))throw 0;if(await ask('¿Reemplazar todos los datos de este dispositivo por el respaldo?','Restaurar',true)){o.cfg={...defCfg,...o.cfg};S=o;save();render();toast('Respaldo restaurado')}}catch(_){toast('Ese archivo no es un respaldo válido')}};fr.readAsText(t.files[0]);t.value=''}
+});
+function tick(){const d=new Date();$('clock').textContent=d.toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'})+' · '+fh(d)}
+tick();setInterval(tick,30000);
+render();pintaEstado();
+if(sbOn()&&!enFrame){sbPull().then(ok=>{if(ok&&!$('modal').classList.contains('on')&&!V.add)render()})}
+setInterval(()=>{if(S.queue&&S.queue.length)sbFlush()},30000);
+const ocupado=()=>{const a=document.activeElement;return $('modal').classList.contains('on')||!!(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))};
+const firma=()=>JSON.stringify([S.cuentas,S.productos.map(p=>[p.id,p.nombre,p.precio,p.menu,p.stock,p.ml,p.cat]),S.ventas.filter(v=>!v.corte).map(v=>v.id),S.cortes.length,S.cfg,S.cats,S.fondo]);
+let autoBusy=false;
+async function autoSync(){
+  if(autoBusy||!sbOn()||enFrame||document.hidden||ocupado())return;autoBusy=true;
+  try{const antes=firma();const ok=await sbPull();if(ok&&firma()!==antes&&!ocupado()){const y=scrollY;render();scrollTo(0,y)}}finally{autoBusy=false}
+}
+setInterval(autoSync,20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSync()});
+addEventListener('online',()=>sbFlush());
+}
+</script>
+</body>
+</html>
